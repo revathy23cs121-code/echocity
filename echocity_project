@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EchoCity — AI Smart City Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #05070f;
+  --surface-0: #080c18;
+  --surface-1: #0d1225;
+  --surface-2: #111930;
+  --surface-3: #18233d;
+  --border: rgba(255,255,255,0.06);
+  --border-bright: rgba(255,255,255,0.13);
+  --border-accent: rgba(0,245,160,0.3);
+  --text: #e8edf8;
+  --text-muted: rgba(232,237,248,0.5);
+  --text-dim: rgba(232,237,248,0.25);
+  --accent: #00f5a0;
+  --accent-dim: rgba(0,245,160,0.12);
+  --accent-glow: rgba(0,245,160,0.25);
+  --blue: #4da6ff;
+  --blue-dim: rgba(77,166,255,0.12);
+  --amber: #ffb347;
+  --amber-dim: rgba(255,179,71,0.12);
+  --red: #ff5757;
+  --red-dim: rgba(255,87,87,0.12);
+  --purple: #b08aff;
+  --purple-dim: rgba(176,138,255,0.12);
+  --cyan: #00e5ff;
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body: 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --r: 8px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); font-family:var(--font-body); color:var(--text); }
+
+@keyframes spin { to { transform:rotate(360deg); } }
+@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+@keyframes slideUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideRight { from { opacity:0; transform:translateX(-20px); } to { opacity:1; transform:translateX(0); } }
+@keyframes slideIn { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:translateX(0); } }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+@keyframes popIn { from { opacity:0; transform:scale(0.88); } to { opacity:1; transform:scale(1); } }
+@keyframes markerPulse { 0% { box-shadow: 0 0 0 0 rgba(0,245,160,0.4); } 70% { box-shadow: 0 0 0 14px rgba(0,245,160,0); } 100% { box-shadow: 0 0 0 0 rgba(0,245,160,0); } }
+@keyframes chatSlideUp { from { opacity:0; transform:translateY(16px) scale(0.96); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes typingDot { 0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)} }
+
+#app { width:100%; height:100vh; display:flex; flex-direction:column; }
+.view { position:fixed; inset:0; z-index:10; }
+.view-hidden { display:none !important; }
+
+/* LANDING */
+#landing { background:var(--bg); display:flex; flex-direction:column; overflow-y:auto; }
+.landing-noise { position:fixed; inset:0; pointer-events:none; z-index:0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E"); opacity:0.6; }
+.landing-grid { position:fixed; inset:0; pointer-events:none; z-index:0; background-image: linear-gradient(rgba(0,245,160,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,245,160,0.03) 1px, transparent 1px); background-size: 60px 60px; }
+.landing-glow { position:fixed; top:-20%; left:50%; transform:translateX(-50%); width:800px; height:500px; border-radius:50%; background:radial-gradient(ellipse, rgba(0,245,160,0.06) 0%, transparent 70%); pointer-events:none; z-index:0; }
+.landing-content { position:relative; z-index:1; max-width:1100px; margin:0 auto; padding:0 32px; min-height:100vh; display:flex; flex-direction:column; }
+.landing-nav { display:flex; align-items:center; justify-content:space-between; padding:28px 0; border-bottom:1px solid var(--border); animation:slideUp 0.5s ease both; }
+.nav-logo { display:flex; align-items:center; gap:12px; }
+.nav-logo-mark { width:38px; height:38px; background:linear-gradient(135deg, var(--accent), var(--blue)); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; box-shadow:0 0 20px rgba(0,245,160,0.3); }
+.nav-logo-text { font-family:var(--font-display); font-size:26px; letter-spacing:2px; background:linear-gradient(90deg, var(--text), var(--text-muted)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.nav-badge { font-size:10px; font-family:var(--font-mono); padding:3px 9px; border-radius:20px; background:var(--accent-dim); color:var(--accent); border:1px solid var(--accent-glow); letter-spacing:0.1em; }
+.nav-actions { display:flex; gap:10px; align-items:center; }
+.landing-hero { flex:1; display:flex; flex-direction:column; justify-content:center; padding:80px 0 60px; animation:slideUp 0.6s 0.1s ease both; }
+.hero-eyebrow { display:flex; align-items:center; gap:10px; font-family:var(--font-mono); font-size:11px; color:var(--accent); letter-spacing:0.15em; margin-bottom:24px; }
+.hero-eyebrow-line { width:40px; height:1px; background:var(--accent); opacity:0.5; }
+.hero-title { font-family:var(--font-display); font-size:clamp(72px, 10vw, 120px); line-height:0.9; letter-spacing:4px; margin-bottom:28px; }
+.hero-title .line-1 { display:block; background:linear-gradient(135deg, var(--text) 0%, rgba(232,237,248,0.7) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.hero-title .line-2 { display:block; background:linear-gradient(135deg, var(--accent) 0%, var(--cyan) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+.hero-desc { font-size:16px; color:var(--text-muted); max-width:560px; line-height:1.75; margin-bottom:44px; }
+.hero-actions { display:flex; gap:14px; flex-wrap:wrap; }
+.landing-features { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; padding:60px 0; border-top:1px solid var(--border); animation:slideUp 0.7s 0.2s ease both; }
+.feature-card { background:var(--surface-1); border:1px solid var(--border); border-radius:var(--r-lg); padding:24px; transition:var(--transition); cursor:default; }
+.feature-card:hover { border-color:var(--border-bright); transform:translateY(-2px); box-shadow:0 12px 40px rgba(0,0,0,0.4); }
+.feature-icon { font-size:28px; margin-bottom:14px; }
+.feature-title { font-size:14px; font-weight:600; margin-bottom:6px; }
+.feature-desc { font-size:12px; color:var(--text-muted); line-height:1.6; }
+
+/* AUTH */
+#auth-page { background:var(--bg); display:flex; align-items:center; justify-content:center; }
+.auth-bg-grid { position:fixed; inset:0; background-image: linear-gradient(rgba(77,166,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(77,166,255,0.03) 1px, transparent 1px); background-size:40px 40px; }
+.auth-bg-glow { position:fixed; bottom:-30%; right:-10%; width:600px; height:600px; border-radius:50%; background:radial-gradient(ellipse, rgba(77,166,255,0.07) 0%, transparent 70%); pointer-events:none; }
+.auth-container { position:relative; z-index:1; width:100%; max-width:440px; padding:24px; animation:popIn 0.3s ease both; }
+.auth-card { background:var(--surface-1); border:1px solid var(--border-bright); border-radius:var(--r-xl); padding:36px; box-shadow:0 32px 80px rgba(0,0,0,0.5); }
+.auth-logo { display:flex; align-items:center; gap:10px; margin-bottom:28px; }
+.auth-logo-mark { width:36px; height:36px; background:linear-gradient(135deg, var(--accent), var(--blue)); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; }
+.auth-logo-text { font-family:var(--font-display); font-size:22px; letter-spacing:2px; }
+.auth-title { font-size:22px; font-weight:700; margin-bottom:4px; }
+.auth-sub { font-size:13px; color:var(--text-muted); margin-bottom:28px; }
+.role-selector { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px; }
+.role-option { border:1px solid var(--border-bright); border-radius:var(--r); padding:14px 12px; cursor:pointer; transition:var(--transition); text-align:center; background:var(--surface-2); }
+.role-option:hover { border-color:var(--border-bright); background:var(--surface-3); }
+.role-option.active { border-color:var(--accent); background:var(--accent-dim); box-shadow:0 0 0 1px var(--accent) inset; }
+.role-icon { font-size:22px; margin-bottom:6px; }
+.role-label { font-size:12px; font-weight:600; }
+.role-desc { font-size:10px; color:var(--text-muted); margin-top:2px; }
+.auth-divider { display:flex; align-items:center; gap:12px; margin:16px 0; font-size:11px; color:var(--text-dim); }
+.auth-divider::before, .auth-divider::after { content:''; flex:1; height:1px; background:var(--border); }
+.auth-switch { text-align:center; font-size:13px; color:var(--text-muted); margin-top:20px; }
+.auth-switch a { color:var(--accent); cursor:pointer; text-decoration:none; }
+
+/* SHARED COMPONENTS */
+.btn { font-family:var(--font-body); font-size:13px; font-weight:500; padding:10px 20px; border-radius:var(--r); cursor:pointer; border:none; transition:var(--transition); outline:none; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; text-decoration:none; }
+.btn-accent { background:var(--accent); color:#000; font-weight:700; box-shadow:0 4px 20px rgba(0,245,160,0.25); }
+.btn-accent:hover { opacity:0.88; transform:translateY(-1px); box-shadow:0 8px 30px rgba(0,245,160,0.35); }
+.btn-ghost { background:rgba(255,255,255,0.06); border:1px solid var(--border-bright); color:var(--text); }
+.btn-ghost:hover { background:rgba(255,255,255,0.1); }
+.btn-blue { background:var(--blue-dim); border:1px solid rgba(77,166,255,0.3); color:var(--blue); }
+.btn-blue:hover { background:rgba(77,166,255,0.2); }
+.btn-red { background:var(--red-dim); border:1px solid rgba(255,87,87,0.3); color:var(--red); }
+.btn-red:hover { background:rgba(255,87,87,0.2); }
+.btn-amber { background:var(--amber-dim); border:1px solid rgba(255,179,71,0.3); color:var(--amber); }
+.btn-amber:hover { background:rgba(255,179,71,0.2); }
+.btn-sm { padding:7px 13px; font-size:12px; }
+.btn-lg { padding:14px 28px; font-size:15px; }
+.btn:disabled { opacity:0.4; cursor:not-allowed; transform:none !important; }
+
+.form-group { margin-bottom:16px; }
+.form-label { display:block; font-size:11px; font-weight:600; color:var(--text-dim); letter-spacing:0.08em; margin-bottom:6px; font-family:var(--font-mono); text-transform:uppercase; }
+.form-input, .form-select, .form-textarea { width:100%; background:rgba(255,255,255,0.04); border:1px solid var(--border-bright); border-radius:var(--r); color:var(--text); padding:10px 14px; font-size:13px; font-family:var(--font-body); outline:none; transition:var(--transition); -webkit-appearance:none; }
+.form-input:focus, .form-select:focus, .form-textarea:focus { border-color:rgba(0,245,160,0.5); box-shadow:0 0 0 3px rgba(0,245,160,0.08); }
+.form-textarea { resize:vertical; min-height:80px; line-height:1.6; }
+.form-select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='rgba(232,237,248,0.4)' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; cursor:pointer; }
+
+.tag { display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:700; padding:3px 9px; border-radius:20px; font-family:var(--font-mono); letter-spacing:0.05em; }
+.sev-low { background:rgba(0,245,160,0.12); color:var(--accent); }
+.sev-medium { background:var(--amber-dim); color:var(--amber); }
+.sev-high { background:var(--red-dim); color:var(--red); }
+.sev-critical { background:rgba(220,38,38,0.15); color:#f87171; border:1px solid rgba(248,113,113,0.2); }
+.cat-traffic { background:rgba(255,179,71,0.1); color:var(--amber); }
+.cat-flooding { background:var(--blue-dim); color:var(--blue); }
+.cat-garbage { background:var(--accent-dim); color:var(--accent); }
+.cat-lighting { background:var(--purple-dim); color:var(--purple); }
+.cat-infrastructure { background:var(--red-dim); color:var(--red); }
+.cat-other { background:rgba(255,255,255,0.06); color:var(--text-muted); }
+
+/* STATUS TAGS */
+.status-open { background:rgba(77,166,255,0.12); color:var(--blue); }
+.status-review { background:var(--amber-dim); color:var(--amber); }
+.status-progress { background:var(--purple-dim); color:var(--purple); }
+.status-resolved { background:rgba(0,245,160,0.12); color:var(--accent); }
+.status-rejected { background:var(--red-dim); color:var(--red); }
+
+/* MAIN APP */
+#main-app { display:flex; flex-direction:column; height:100vh; }
+
+/* TOPBAR */
+#topbar { height:56px; flex-shrink:0; background:rgba(5,7,15,0.9); backdrop-filter:blur(20px); border-bottom:1px solid var(--border); display:flex; align-items:center; padding:0 20px; gap:16px; position:relative; z-index:200; }
+.tb-logo { display:flex; align-items:center; gap:9px; margin-right:8px; }
+.tb-logo-mark { width:30px; height:30px; border-radius:8px; background:linear-gradient(135deg, var(--accent), var(--blue)); display:flex; align-items:center; justify-content:center; font-size:14px; }
+.tb-logo-text { font-family:var(--font-display); font-size:20px; letter-spacing:2px; }
+.tb-nav { display:flex; gap:4px; flex:1; }
+.tb-nav-btn { font-family:var(--font-body); font-size:12px; font-weight:500; padding:7px 14px; border-radius:var(--r); cursor:pointer; border:none; color:var(--text-muted); background:transparent; transition:var(--transition); display:flex; align-items:center; gap:5px; }
+.tb-nav-btn:hover { color:var(--text); background:rgba(255,255,255,0.06); }
+.tb-nav-btn.active { color:var(--text); background:rgba(255,255,255,0.08); }
+.tb-right { display:flex; align-items:center; gap:10px; margin-left:auto; }
+.user-chip { display:flex; align-items:center; gap:8px; padding:5px 12px; border-radius:30px; background:var(--surface-2); border:1px solid var(--border); font-size:12px; }
+.user-avatar { width:22px; height:22px; border-radius:50%; background:linear-gradient(135deg, var(--accent), var(--blue)); display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:#000; }
+
+/* MAP VIEW */
+#map-view { display:flex; flex:1; overflow:hidden; }
+#map { flex:1; position:relative; z-index:1; background:#060810; }
+.leaflet-tile-pane { filter:brightness(0.32) saturate(0.3) hue-rotate(195deg); }
+.leaflet-control-zoom { display:none; }
+.leaflet-control-attribution { background:rgba(5,7,15,0.7)!important; color:rgba(255,255,255,0.15)!important; font-size:9px!important; }
+
+/* MAP SIDEBAR */
+#map-sidebar { width:380px; flex-shrink:0; background:var(--surface-0); border-left:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; position:relative; z-index:100; }
+.sidebar-header { padding:16px 18px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.sidebar-title { font-size:12px; font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0.1em; margin-bottom:10px; }
+.sidebar-filters { display:flex; gap:6px; flex-wrap:wrap; }
+.filter-btn { font-size:10px; font-family:var(--font-mono); font-weight:500; padding:4px 10px; border-radius:20px; cursor:pointer; border:1px solid var(--border-bright); background:transparent; color:var(--text-muted); transition:var(--transition); letter-spacing:0.05em; }
+.filter-btn:hover { color:var(--text); border-color:var(--border-bright); }
+.filter-btn.active { background:var(--accent-dim); border-color:var(--accent); color:var(--accent); }
+.issues-list { flex:1; overflow-y:auto; padding:12px; }
+.issues-list::-webkit-scrollbar { width:4px; }
+.issues-list::-webkit-scrollbar-track { background:transparent; }
+.issues-list::-webkit-scrollbar-thumb { background:var(--border-bright); border-radius:2px; }
+.issue-card { background:var(--surface-1); border:1px solid var(--border); border-radius:var(--r-lg); padding:14px; margin-bottom:8px; cursor:pointer; transition:var(--transition); animation:slideRight 0.25s ease both; }
+.issue-card:hover { border-color:var(--border-bright); transform:translateY(-1px); box-shadow:0 8px 24px rgba(0,0,0,0.3); }
+.issue-card.selected { border-color:var(--accent); background:rgba(0,245,160,0.04); }
+.issue-card-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px; gap:8px; }
+.issue-card-title { font-size:13px; font-weight:600; line-height:1.4; flex:1; }
+.issue-card-meta { font-size:11px; color:var(--text-muted); margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+.dot { width:4px; height:4px; border-radius:50%; background:var(--border-bright); }
+.issue-card-bottom { display:flex; justify-content:space-between; align-items:center; }
+.vote-chip { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--text-muted); font-family:var(--font-mono); }
+
+/* MAP FAB */
+#map-fab { position:absolute; bottom:28px; left:50%; transform:translateX(-50%); z-index:100; background:var(--accent); color:#000; border:none; border-radius:40px; padding:12px 24px; font-family:var(--font-body); font-weight:700; font-size:13px; cursor:pointer; transition:var(--transition); box-shadow:0 8px 30px rgba(0,245,160,0.4); display:flex; align-items:center; gap:8px; white-space:nowrap; }
+#map-fab:hover { transform:translateX(-50%) translateY(-2px); box-shadow:0 12px 40px rgba(0,245,160,0.5); }
+#map-fab.active-mode { background:var(--red); box-shadow:0 8px 30px rgba(255,87,87,0.4); }
+
+/* MAP LEGEND */
+#map-legend { position:absolute; bottom:28px; left:16px; z-index:100; background:rgba(5,7,15,0.85); backdrop-filter:blur(16px); border:1px solid var(--border); border-radius:var(--r-lg); padding:12px 14px; }
+.leg-title { font-size:9px; font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0.12em; margin-bottom:8px; }
+.leg-item { display:flex; align-items:center; gap:7px; font-size:11px; color:var(--text-muted); margin-bottom:4px; }
+.leg-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+/* MAP STATS */
+#map-stats { position:absolute; top:16px; left:16px; z-index:100; display:flex; gap:8px; }
+.mstat { background:rgba(5,7,15,0.85); backdrop-filter:blur(16px); border:1px solid var(--border); border-radius:30px; padding:7px 14px; display:flex; align-items:center; gap:6px; font-size:12px; }
+.mstat-num { font-family:var(--font-mono); font-size:14px; font-weight:500; }
+
+/* DETAIL PANEL */
+#detail-panel { position:absolute; top:0; right:0; bottom:0; width:400px; z-index:150; background:var(--surface-0); border-left:1px solid var(--border-bright); display:flex; flex-direction:column; box-shadow:-20px 0 60px rgba(0,0,0,0.5); animation:slideIn 0.25s ease both; }
+#detail-panel.hidden { display:none; }
+.dp-header { padding:16px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.dp-close { width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,0.06); border:none; color:var(--text-muted); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:14px; transition:var(--transition); }
+.dp-close:hover { background:rgba(255,255,255,0.12); color:var(--text); }
+.dp-body { flex:1; overflow-y:auto; padding:18px; }
+.dp-body::-webkit-scrollbar { width:4px; }
+.dp-body::-webkit-scrollbar-thumb { background:var(--border-bright); border-radius:2px; }
+.dp-img { width:100%; height:160px; border-radius:var(--r); object-fit:cover; margin-bottom:14px; background:var(--surface-2); display:flex; align-items:center; justify-content:center; font-size:40px; overflow:hidden; }
+.dp-desc { font-size:13px; color:var(--text-muted); line-height:1.7; margin-bottom:16px; }
+.section-header { display:flex; align-items:center; gap:8px; font-size:10px; font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0.12em; margin:16px 0 10px; }
+.section-header::after { content:''; flex:1; height:1px; background:var(--border); }
+.solution-item { background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r); padding:12px 14px; margin-bottom:8px; transition:var(--transition); }
+.solution-item:hover { border-color:var(--border-bright); }
+.sol-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.sol-title { font-size:13px; font-weight:500; }
+.sol-cost { font-size:10px; font-family:var(--font-mono); font-weight:600; padding:2px 8px; border-radius:20px; }
+.cost-low { background:rgba(0,245,160,0.1); color:var(--accent); }
+.cost-medium { background:var(--amber-dim); color:var(--amber); }
+.cost-high { background:var(--red-dim); color:var(--red); }
+.vote-bar-bg { height:3px; background:rgba(255,255,255,0.07); border-radius:2px; margin-bottom:8px; overflow:hidden; }
+.vote-bar-fill { height:100%; border-radius:2px; background:linear-gradient(90deg, var(--accent), var(--cyan)); transition:width 0.5s ease; }
+.sol-actions { display:flex; gap:6px; }
+.sol-btn { font-family:var(--font-body); font-size:11px; font-weight:500; padding:5px 12px; border-radius:6px; cursor:pointer; border:none; transition:var(--transition); }
+.sol-vote { background:rgba(0,245,160,0.1); border:1px solid rgba(0,245,160,0.2); color:var(--accent); }
+.sol-vote:hover { background:rgba(0,245,160,0.2); }
+.sol-vote.voted { background:var(--accent); color:#000; font-weight:700; }
+.sol-sim { background:var(--blue-dim); border:1px solid rgba(77,166,255,0.2); color:var(--blue); }
+.sol-sim:hover { background:rgba(77,166,255,0.2); }
+.dp-meta-row { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--text-muted); padding:6px 0; border-bottom:1px solid var(--border); }
+.dp-meta-row:last-child { border-bottom:none; }
+.dp-meta-row strong { color:var(--text); font-weight:500; }
+.dp-footer { padding:14px 18px; border-top:1px solid var(--border); }
+
+/* SUBMIT MODAL */
+#submit-modal { position:fixed; inset:0; z-index:500; background:rgba(5,7,15,0.85); backdrop-filter:blur(12px); display:flex; align-items:center; justify-content:center; padding:20px; animation:fadeIn 0.2s ease; }
+#submit-modal.hidden { display:none; }
+.modal-card { background:var(--surface-1); border:1px solid var(--border-bright); border-radius:var(--r-xl); padding:28px; width:100%; max-width:500px; max-height:90vh; overflow-y:auto; animation:popIn 0.25s ease both; box-shadow:0 32px 80px rgba(0,0,0,0.6); }
+.modal-card::-webkit-scrollbar { width:4px; }
+.modal-card::-webkit-scrollbar-thumb { background:var(--border-bright); border-radius:2px; }
+.modal-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:22px; }
+.modal-title { font-size:18px; font-weight:700; }
+.modal-close { width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,0.06); border:none; color:var(--text-muted); cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:var(--transition); }
+.modal-close:hover { background:rgba(255,255,255,0.12); color:var(--text); }
+.location-preview { background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r); padding:10px 14px; display:flex; align-items:center; gap:10px; margin-bottom:16px; font-size:12px; color:var(--text-muted); }
+.image-upload { border:2px dashed var(--border-bright); border-radius:var(--r); padding:24px; text-align:center; cursor:pointer; transition:var(--transition); margin-bottom:16px; }
+.image-upload:hover { border-color:var(--accent); background:var(--accent-dim); }
+.image-upload-icon { font-size:28px; margin-bottom:8px; }
+.image-upload-text { font-size:12px; color:var(--text-muted); }
+.image-preview { width:100%; max-height:140px; border-radius:var(--r); object-fit:cover; margin-bottom:16px; display:block; }
+
+/* SIM OVERLAY */
+#sim-overlay { position:absolute; bottom:100px; right:420px; z-index:300; animation:popIn 0.3s ease both; pointer-events:none; }
+#sim-overlay.hidden { display:none; }
+.sim-card { background:var(--surface-1); border:1px solid rgba(0,245,160,0.35); border-radius:var(--r-lg); padding:18px 20px; min-width:220px; box-shadow:0 0 40px rgba(0,245,160,0.15); }
+.sim-title { font-size:10px; font-family:var(--font-mono); color:var(--accent); letter-spacing:0.12em; margin-bottom:12px; }
+.sim-row { display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid var(--border); font-size:12px; }
+.sim-row:last-child { border-bottom:none; }
+.sim-val { font-weight:600; color:var(--accent); font-family:var(--font-mono); }
+
+/* DASHBOARD */
+#dashboard-view { flex:1; overflow-y:auto; padding:28px; background:var(--bg); }
+#dashboard-view::-webkit-scrollbar { width:6px; }
+#dashboard-view::-webkit-scrollbar-thumb { background:var(--border-bright); border-radius:3px; }
+.dash-header-row { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:28px; }
+.dash-title { font-family:var(--font-display); font-size:48px; letter-spacing:3px; background:linear-gradient(135deg, var(--text), var(--text-muted)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; line-height:1; }
+.dash-subtitle { font-size:12px; color:var(--text-muted); margin-top:4px; font-family:var(--font-mono); }
+.dash-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px; margin-bottom:24px; }
+.kpi-card { background:var(--surface-1); border:1px solid var(--border); border-radius:var(--r-lg); padding:20px; transition:var(--transition); position:relative; overflow:hidden; }
+.kpi-card:hover { border-color:var(--border-bright); }
+.kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; }
+.kpi-card.kpi-blue::before { background:var(--blue); }
+.kpi-card.kpi-green::before { background:var(--accent); }
+.kpi-card.kpi-red::before { background:var(--red); }
+.kpi-card.kpi-purple::before { background:var(--purple); }
+.kpi-card.kpi-amber::before { background:var(--amber); }
+.kpi-label { font-size:10px; font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0.1em; margin-bottom:10px; }
+.kpi-num { font-family:var(--font-display); font-size:44px; letter-spacing:2px; line-height:1; }
+.kpi-sub { font-size:11px; color:var(--text-muted); margin-top:6px; }
+.dash-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px; }
+.dash-card { background:var(--surface-1); border:1px solid var(--border); border-radius:var(--r-lg); padding:20px; overflow:hidden; }
+.dash-card-hdr { font-size:10px; font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0.12em; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; }
+.cat-bar-item { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.cat-bar-label { width:100px; font-size:12px; color:var(--text-muted); flex-shrink:0; }
+.cat-bar-track { flex:1; height:6px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden; }
+.cat-bar-fill { height:100%; border-radius:3px; transition:width 1s ease; }
+.cat-bar-count { font-size:11px; font-family:var(--font-mono); color:var(--text-muted); width:20px; text-align:right; flex-shrink:0; }
+.top-sol-card { background:var(--surface-2); border-radius:var(--r); padding:16px; text-align:center; }
+.top-sol-rank { font-family:var(--font-display); font-size:48px; color:var(--amber); }
+.top-sol-text { font-size:14px; font-weight:600; margin-bottom:6px; }
+.top-sol-issue { font-size:12px; color:var(--text-muted); margin-bottom:10px; }
+.top-sol-votes { font-family:var(--font-mono); font-size:13px; color:var(--accent); font-weight:600; }
+.issues-table-wrap { overflow-x:auto; }
+.issues-table { width:100%; border-collapse:collapse; font-size:12px; }
+.issues-table th { text-align:left; padding:8px 12px; font-size:10px; font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0.08em; border-bottom:1px solid var(--border); white-space:nowrap; }
+.issues-table td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:middle; }
+.issues-table tr:last-child td { border-bottom:none; }
+.issues-table tr:hover td { background:rgba(255,255,255,0.02); }
+.td-title { font-weight:500; max-width:200px; }
+.td-loc { font-family:var(--font-mono); color:var(--text-muted); font-size:10px; }
+.sort-btn { background:none; border:none; color:var(--text-dim); cursor:pointer; padding:0 4px; font-size:10px; }
+.sort-btn.active { color:var(--accent); }
+
+/* ══════════════════════════════════════
+   ADMIN PAGE
+══════════════════════════════════════ */
+#admin-view {
+  flex:1; overflow-y:auto; background:var(--bg);
+}
+#admin-view::-webkit-scrollbar { width:6px; }
+#admin-view::-webkit-scrollbar-thumb { background:var(--border-bright); border-radius:3px; }
+.admin-inner { max-width:1200px; margin:0 auto; padding:28px 28px 100px; }
+.admin-section { margin-bottom:28px; }
+.admin-section-title { font-size:10px; font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0.14em; margin-bottom:14px; }
+.admin-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:12px; margin-bottom:24px; }
+.admin-kpi { background:var(--surface-1); border:1px solid var(--border); border-radius:var(--r-lg); padding:18px; position:relative; overflow:hidden; }
+.admin-kpi::after { content:''; position:absolute; bottom:0; left:0; right:0; height:2px; }
+.admin-kpi.ak-blue::after { background:var(--blue); }
+.admin-kpi.ak-green::after { background:var(--accent); }
+.admin-kpi.ak-amber::after { background:var(--amber); }
+.admin-kpi.ak-red::after { background:var(--red); }
+.admin-kpi.ak-purple::after { background:var(--purple); }
+.admin-kpi .ak-label { font-size:10px; font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0.1em; margin-bottom:8px; }
+.admin-kpi .ak-val { font-family:var(--font-display); font-size:38px; line-height:1; }
+.admin-kpi .ak-trend { font-size:11px; color:var(--text-muted); margin-top:4px; }
+.admin-panel { background:var(--surface-1); border:1px solid var(--border); border-radius:var(--r-lg); overflow:hidden; margin-bottom:16px; }
+.admin-panel-hdr { padding:14px 18px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+.admin-panel-title { font-size:12px; font-family:var(--font-mono); color:var(--text-muted); letter-spacing:0.1em; }
+.admin-panel-body { padding:0; }
+.admin-table { width:100%; border-collapse:collapse; font-size:12px; }
+.admin-table th { text-align:left; padding:10px 16px; font-size:10px; font-family:var(--font-mono); color:var(--text-dim); letter-spacing:0.08em; border-bottom:1px solid var(--border); background:rgba(0,0,0,0.2); }
+.admin-table td { padding:11px 16px; border-bottom:1px solid var(--border); vertical-align:middle; }
+.admin-table tr:last-child td { border-bottom:none; }
+.admin-table tr:hover td { background:rgba(255,255,255,0.02); }
+.user-row-avatar { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; flex-shrink:0; }
+.status-select { background:rgba(255,255,255,0.04); border:1px solid var(--border-bright); border-radius:6px; color:var(--text); padding:4px 8px; font-size:11px; font-family:var(--font-mono); outline:none; cursor:pointer; }
+.assign-btn { font-size:11px; font-family:var(--font-body); padding:4px 10px; border-radius:6px; cursor:pointer; border:none; background:var(--blue-dim); border:1px solid rgba(77,166,255,0.2); color:var(--blue); transition:var(--transition); }
+.assign-btn:hover { background:rgba(77,166,255,0.2); }
+.delete-btn { font-size:11px; font-family:var(--font-body); padding:4px 10px; border-radius:6px; cursor:pointer; border:none; background:var(--red-dim); border:1px solid rgba(255,87,87,0.2); color:var(--red); transition:var(--transition); }
+.delete-btn:hover { background:rgba(255,87,87,0.2); }
+.activity-feed { list-style:none; padding:0; }
+.activity-item { display:flex; gap:12px; padding:12px 18px; border-bottom:1px solid var(--border); }
+.activity-item:last-child { border-bottom:none; }
+.activity-dot-wrap { flex-shrink:0; padding-top:3px; }
+.activity-dot { width:8px; height:8px; border-radius:50%; }
+.activity-content { flex:1; }
+.activity-text { font-size:12px; color:var(--text-muted); line-height:1.5; }
+.activity-time { font-size:10px; color:var(--text-dim); font-family:var(--font-mono); margin-top:2px; }
+.admin-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.health-item { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); }
+.health-item:last-child { border-bottom:none; }
+.health-label { font-size:12px; color:var(--text-muted); }
+.health-val { font-size:12px; font-family:var(--font-mono); }
+.health-bar { height:4px; width:100%; background:rgba(255,255,255,0.06); border-radius:2px; margin-top:6px; overflow:hidden; }
+.health-bar-fill { height:100%; border-radius:2px; }
+.quick-action-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.quick-action { background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r); padding:14px; cursor:pointer; transition:var(--transition); text-align:center; }
+.quick-action:hover { border-color:var(--border-bright); transform:translateY(-1px); }
+.quick-action-icon { font-size:22px; margin-bottom:6px; }
+.quick-action-label { font-size:11px; color:var(--text-muted); }
+
+/* ══════════════════════════════════════
+   CHAT WIDGET
+══════════════════════════════════════ */
+#chat-widget-btn {
+  position:fixed; bottom:28px; right:28px; z-index:1000;
+  width:56px; height:56px; border-radius:50%;
+  background:linear-gradient(135deg, var(--accent), var(--blue));
+  border:none; cursor:pointer;
+  box-shadow:0 8px 32px rgba(0,245,160,0.35);
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px; transition:var(--transition);
+}
+#chat-widget-btn:hover { transform:scale(1.08); box-shadow:0 12px 40px rgba(0,245,160,0.45); }
+#chat-widget-btn .chat-notif {
+  position:absolute; top:0; right:0;
+  width:14px; height:14px; border-radius:50%;
+  background:var(--red); border:2px solid var(--bg);
+  animation:pulse 2s infinite;
+}
+#chat-panel {
+  position:fixed; bottom:96px; right:28px; z-index:1000;
+  width:360px; height:520px;
+  background:var(--surface-0);
+  border:1px solid var(--border-bright);
+  border-radius:var(--r-xl);
+  box-shadow:0 24px 80px rgba(0,0,0,0.6);
+  display:flex; flex-direction:column;
+  overflow:hidden;
+  animation:chatSlideUp 0.25s ease both;
+}
+#chat-panel.hidden { display:none; }
+.chat-header {
+  padding:14px 16px;
+  background:linear-gradient(135deg, rgba(0,245,160,0.08), rgba(77,166,255,0.08));
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px;
+}
+.chat-header-avatar {
+  width:34px; height:34px; border-radius:50%;
+  background:linear-gradient(135deg, var(--accent), var(--blue));
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; flex-shrink:0;
+}
+.chat-header-info { flex:1; }
+.chat-header-name { font-size:13px; font-weight:600; }
+.chat-header-status { font-size:10px; color:var(--accent); font-family:var(--font-mono); display:flex; align-items:center; gap:4px; }
+.chat-status-dot { width:6px; height:6px; border-radius:50%; background:var(--accent); animation:pulse 2s infinite; }
+.chat-close { width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,0.06); border:none; color:var(--text-muted); cursor:pointer; font-size:12px; display:flex; align-items:center; justify-content:center; transition:var(--transition); }
+.chat-close:hover { background:rgba(255,255,255,0.12); color:var(--text); }
+.chat-messages { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.chat-messages::-webkit-scrollbar { width:3px; }
+.chat-messages::-webkit-scrollbar-thumb { background:var(--border-bright); border-radius:2px; }
+.chat-msg { display:flex; gap:8px; animation:slideUp 0.2s ease both; }
+.chat-msg.user-msg { flex-direction:row-reverse; }
+.msg-avatar { width:26px; height:26px; border-radius:50%; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:12px; margin-top:2px; }
+.msg-avatar.bot-av { background:linear-gradient(135deg, var(--accent), var(--blue)); }
+.msg-avatar.user-av { background:linear-gradient(135deg, var(--purple), var(--blue)); font-size:10px; font-weight:700; color:#fff; }
+.msg-bubble { max-width:82%; padding:9px 13px; border-radius:14px; font-size:12px; line-height:1.6; }
+.bot-bubble { background:var(--surface-2); border:1px solid var(--border); border-radius:4px 14px 14px 14px; color:var(--text); }
+.user-bubble { background:linear-gradient(135deg, rgba(0,245,160,0.18), rgba(77,166,255,0.12)); border:1px solid rgba(0,245,160,0.2); border-radius:14px 4px 14px 14px; color:var(--text); }
+.msg-time { font-size:9px; color:var(--text-dim); font-family:var(--font-mono); margin-top:3px; text-align:right; }
+.typing-indicator { display:flex; gap:8px; align-items:center; }
+.typing-dots { display:flex; gap:4px; padding:10px 13px; background:var(--surface-2); border:1px solid var(--border); border-radius:4px 14px 14px 14px; }
+.typing-dot { width:6px; height:6px; border-radius:50%; background:var(--text-dim); animation:typingDot 1.2s infinite; }
+.typing-dot:nth-child(2) { animation-delay:0.2s; }
+.typing-dot:nth-child(3) { animation-delay:0.4s; }
+.chat-quick-btns { padding:6px 14px; display:flex; gap:6px; flex-wrap:wrap; }
+.chat-quick-btn { font-size:10px; font-family:var(--font-mono); padding:4px 10px; border-radius:20px; border:1px solid var(--border-bright); background:transparent; color:var(--text-muted); cursor:pointer; transition:var(--transition); letter-spacing:0.04em; }
+.chat-quick-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-dim); }
+.chat-input-row { padding:12px 14px; border-top:1px solid var(--border); display:flex; gap:8px; }
+.chat-input { flex:1; background:rgba(255,255,255,0.04); border:1px solid var(--border-bright); border-radius:22px; color:var(--text); padding:9px 14px; font-size:12px; font-family:var(--font-body); outline:none; transition:var(--transition); }
+.chat-input:focus { border-color:rgba(0,245,160,0.4); }
+.chat-send { width:34px; height:34px; border-radius:50%; background:var(--accent); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:14px; transition:var(--transition); flex-shrink:0; }
+.chat-send:hover { transform:scale(1.08); }
+.chat-send:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+
+/* LOADER */
+#global-loader { position:fixed; inset:0; z-index:9000; background:rgba(5,7,15,0.85); backdrop-filter:blur(8px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; }
+#global-loader.hidden { display:none; }
+.loader-ring { width:48px; height:48px; border-radius:50%; border:2px solid rgba(0,245,160,0.15); border-top:2px solid var(--accent); animation:spin 0.7s linear infinite; }
+.loader-text { font-size:13px; color:var(--text-muted); font-family:var(--font-mono); }
+
+/* TOAST */
+#toast-container { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); z-index:8000; display:flex; flex-direction:column; gap:8px; align-items:center; }
+.toast { background:var(--surface-2); border:1px solid var(--border-bright); border-radius:30px; padding:10px 20px; font-size:13px; color:var(--text); white-space:nowrap; box-shadow:0 8px 30px rgba(0,0,0,0.4); animation:slideUp 0.2s ease both; }
+.toast.success { border-color:rgba(0,245,160,0.3); }
+.toast.error { border-color:rgba(255,87,87,0.3); }
+
+.city-pin { width:28px; height:28px; border-radius:50% 50% 50% 0; border:2.5px solid rgba(255,255,255,0.8); transform:rotate(-45deg); cursor:pointer; transition:transform 0.2s, box-shadow 0.2s; position:relative; }
+.city-pin:hover { transform:rotate(-45deg) scale(1.2); }
+.city-pin.new-pin { animation:markerPulse 2s 3; }
+.empty-state { padding:40px 20px; text-align:center; }
+.empty-icon { font-size:36px; margin-bottom:12px; }
+.empty-text { font-size:13px; color:var(--text-muted); line-height:1.6; }
+.hidden { display:none !important; }
+.flex { display:flex; }
+.items-center { align-items:center; }
+.gap-8 { gap:8px; }
+.text-muted { color:var(--text-muted); }
+.text-accent { color:var(--accent); }
+.font-mono { font-family:var(--font-mono); }
+</style>
+</head>
+<body>
+
+<div id="global-loader" class="hidden">
+  <div class="loader-ring"></div>
+  <div class="loader-text" id="loader-msg">Processing…</div>
+</div>
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════════ LANDING ═══════════════════════════════════ -->
+<div id="landing" class="view">
+  <div class="landing-noise"></div>
+  <div class="landing-grid"></div>
+  <div class="landing-glow"></div>
+  <div class="landing-content">
+    <nav class="landing-nav">
+      <div class="nav-logo">
+        <div class="nav-logo-mark">🏙</div>
+        <span class="nav-logo-text">ECHOCITY</span>
+        <span class="nav-badge">v2.0 · BETA</span>
+      </div>
+      <div class="nav-actions">
+        <button class="btn btn-ghost" onclick="showView('auth-page','login')">Sign In</button>
+        <button class="btn btn-accent" onclick="showView('auth-page','signup')">Get Started →</button>
+      </div>
+    </nav>
+    <div class="landing-hero">
+      <div class="hero-eyebrow">
+        <span class="hero-eyebrow-line"></span>
+        AI-POWERED PARTICIPATORY URBAN PLANNING
+        <span class="hero-eyebrow-line"></span>
+      </div>
+      <h1 class="hero-title">
+        <span class="line-1">YOUR CITY,</span>
+        <span class="line-2">REDESIGNED.</span>
+      </h1>
+      <p class="hero-desc">Citizens pin problems on the map, AI analyzes severity and suggests solutions, the community votes, and government acts. Urban democracy, accelerated.</p>
+      <div class="hero-actions">
+        <button class="btn btn-accent btn-lg" onclick="showView('auth-page','signup')">🗺 Launch Platform →</button>
+        <button class="btn btn-ghost btn-lg" onclick="launchDemo()">⚡ Demo Mode</button>
+      </div>
+    </div>
+    <div class="landing-features">
+      <div class="feature-card"><div class="feature-icon">📍</div><div class="feature-title">Pin It On The Map</div><div class="feature-desc">Drop a pin anywhere on the city map. No complex forms — just describe the problem in plain language.</div></div>
+      <div class="feature-card"><div class="feature-icon">🤖</div><div class="feature-title">AI Analysis</div><div class="feature-desc">Claude AI instantly classifies severity, detects category, and generates 3 actionable solutions with cost estimates.</div></div>
+      <div class="feature-card"><div class="feature-icon">⚡</div><div class="feature-title">Impact Simulation</div><div class="feature-desc">Before spending a rupee, simulate the impact of each solution — traffic reduction, flood risk, time saved.</div></div>
+      <div class="feature-card"><div class="feature-icon">🗳</div><div class="feature-title">Community Voting</div><div class="feature-desc">Citizens vote on preferred solutions. Government gets real, location-specific democratic consensus.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ AUTH ═══════════════════════════════════ -->
+<div id="auth-page" class="view view-hidden">
+  <div class="auth-bg-grid"></div>
+  <div class="auth-bg-glow"></div>
+  <div class="auth-container">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="auth-logo-mark">🏙</div>
+        <span class="auth-logo-text">ECHOCITY</span>
+      </div>
+      <div id="auth-login">
+        <div class="auth-title">Welcome back</div>
+        <div class="auth-sub">Sign in to your EchoCity account</div>
+        <div class="form-group"><label class="form-label">Email Address</label><input class="form-input" id="login-email" type="email" placeholder="you@example.com"/></div>
+        <div class="form-group"><label class="form-label">Password</label><input class="form-input" id="login-pass" type="password" placeholder="••••••••"/></div>
+        <button class="btn btn-accent" style="width:100%;justify-content:center;margin-top:4px;" onclick="handleLogin()">Sign In →</button>
+        <div class="auth-divider">or continue with demo</div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="quickLogin('citizen')">👤 Citizen Demo</button>
+          <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="quickLogin('admin')">⚙️ Admin Demo</button>
+        </div>
+        <div class="auth-switch">Don't have an account? <a onclick="toggleAuthMode('signup')">Sign up</a></div>
+      </div>
+      <div id="auth-signup" class="hidden">
+        <div class="auth-title">Create account</div>
+        <div class="auth-sub">Join thousands of citizens reshaping their city</div>
+        <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="signup-name" placeholder="Your Name"/></div>
+        <div class="form-group"><label class="form-label">Email Address</label><input class="form-input" id="signup-email" type="email" placeholder="you@example.com"/></div>
+        <div class="form-group"><label class="form-label">Password</label><input class="form-input" id="signup-pass" type="password" placeholder="Min 8 characters"/></div>
+        <div class="form-group">
+          <label class="form-label">Your Role</label>
+          <div class="role-selector">
+            <div class="role-option active" id="role-citizen" onclick="selectRole('citizen')"><div class="role-icon">👤</div><div class="role-label">Citizen</div><div class="role-desc">Report & vote on issues</div></div>
+            <div class="role-option" id="role-admin" onclick="selectRole('admin')"><div class="role-icon">⚙️</div><div class="role-label">Government</div><div class="role-desc">Dashboard & reports</div></div>
+          </div>
+        </div>
+        <button class="btn btn-accent" style="width:100%;justify-content:center;" onclick="handleSignup()">Create Account →</button>
+        <div class="auth-switch">Already have an account? <a onclick="toggleAuthMode('login')">Sign in</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ MAIN APP ═══════════════════════════════════ -->
+<div id="main-app" class="view view-hidden" style="display:flex;">
+  <div id="topbar">
+    <div class="tb-logo">
+      <div class="tb-logo-mark">🏙</div>
+      <span class="tb-logo-text">ECHOCITY</span>
+    </div>
+    <div class="tb-nav">
+      <button class="tb-nav-btn active" id="nav-map" onclick="switchTab('map')">🗺 City Map</button>
+      <button class="tb-nav-btn" id="nav-dash" onclick="switchTab('dashboard')">📊 Dashboard</button>
+      <button class="tb-nav-btn" id="nav-admin" onclick="switchTab('admin')" style="display:none;">🛡 Admin</button>
+    </div>
+    <div class="tb-right">
+      <div id="api-key-status" style="font-size:11px; font-family:var(--font-mono); color:var(--text-dim); display:flex; align-items:center; gap:6px;">
+        <span id="ai-mode-label">● MOCK AI</span>
+        <button class="btn btn-ghost btn-sm" onclick="showApiKeyModal()">Set API Key</button>
+      </div>
+      <div class="user-chip">
+        <div class="user-avatar" id="user-avatar-text">U</div>
+        <span id="user-display-name">User</span>
+        <span class="tag" id="user-role-tag" style="font-size:9px; padding:2px 6px;">CITIZEN</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="logout()">Sign Out</button>
+    </div>
+  </div>
+
+  <!-- MAP VIEW -->
+  <div id="map-view" style="flex:1; display:flex; overflow:hidden; position:relative;">
+    <div id="map" style="flex:1;"></div>
+    <div id="map-stats">
+      <div class="mstat"><span class="mstat-num text-blue" id="ms-issues">0</span><span style="font-size:11px;color:var(--text-muted);margin-left:2px;">Issues</span></div>
+      <div class="mstat"><span class="mstat-num text-accent" id="ms-votes">0</span><span style="font-size:11px;color:var(--text-muted);margin-left:2px;">Votes</span></div>
+      <div class="mstat"><span class="mstat-num" style="color:var(--red);" id="ms-high">0</span><span style="font-size:11px;color:var(--text-muted);margin-left:2px;">Critical</span></div>
+    </div>
+    <div id="map-legend">
+      <div class="leg-title">CATEGORIES</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#ffb347"></div>Traffic</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#4da6ff"></div>Flooding</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#00f5a0"></div>Garbage</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#b08aff"></div>Lighting</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#ff5757"></div>Infrastructure</div>
+      <div class="leg-item"><div class="leg-dot" style="background:#666"></div>Other</div>
+    </div>
+    <button id="map-fab" onclick="toggleReportMode()"><span id="fab-icon">📍</span><span id="fab-text">Report an Issue</span></button>
+    <div id="map-sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-title">REPORTED ISSUES</div>
+        <div class="sidebar-filters" id="sidebar-filters">
+          <button class="filter-btn active" onclick="filterIssues('all',this)">All</button>
+          <button class="filter-btn" onclick="filterIssues('Traffic',this)">🚦 Traffic</button>
+          <button class="filter-btn" onclick="filterIssues('Flooding',this)">🌊 Flood</button>
+          <button class="filter-btn" onclick="filterIssues('Garbage',this)">🗑 Garbage</button>
+          <button class="filter-btn" onclick="filterIssues('Lighting',this)">💡 Lights</button>
+          <button class="filter-btn" onclick="filterIssues('Infrastructure',this)">🏗 Infra</button>
+        </div>
+      </div>
+      <div class="issues-list" id="issues-list">
+        <div class="empty-state"><div class="empty-icon">📍</div><div class="empty-text">No issues yet.<br>Click on the map to report one.</div></div>
+      </div>
+    </div>
+    <div id="detail-panel" class="hidden">
+      <div class="dp-header">
+        <div>
+          <div style="font-size:11px;font-family:var(--font-mono);color:var(--text-dim);margin-bottom:4px;">ISSUE DETAIL</div>
+          <div style="font-size:14px;font-weight:700;" id="dp-title">—</div>
+        </div>
+        <button class="dp-close" onclick="closeDetailPanel()">✕</button>
+      </div>
+      <div class="dp-body" id="dp-body"></div>
+      <div class="dp-footer" id="dp-footer"></div>
+    </div>
+    <div id="sim-overlay" class="hidden">
+      <div class="sim-card">
+        <div class="sim-title">⚡ IMPACT SIMULATION</div>
+        <div class="sim-row">🚦 Traffic reduction<span class="sim-val" id="sim-traffic">—</span></div>
+        <div class="sim-row">⏱ Time saved daily<span class="sim-val" id="sim-time">—</span></div>
+        <div class="sim-row">🌊 Flood risk change<span class="sim-val" id="sim-flood">—</span></div>
+        <div class="sim-row">💰 Cost tier<span class="sim-val" id="sim-cost">—</span></div>
+        <div class="sim-row">✅ Confidence<span class="sim-val" id="sim-conf">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboard-view" class="hidden" style="flex:1;overflow-y:auto;">
+    <div style="max-width:1100px;margin:0 auto;padding:28px 28px 60px;">
+      <div class="dash-header-row">
+        <div>
+          <div class="dash-title">DASHBOARD</div>
+          <div class="dash-subtitle" id="dash-subtitle">CHENNAI CITY · <span id="dash-date"></span></div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;">
+          <button class="btn btn-ghost" onclick="refreshDashboard()">🔄 Refresh</button>
+          <button class="btn btn-accent" onclick="generatePDF()">📄 Download PDF Report</button>
+        </div>
+      </div>
+      <div class="dash-kpis" id="dash-kpis"></div>
+      <div class="dash-grid">
+        <div class="dash-card"><div class="dash-card-hdr">ISSUES BY CATEGORY</div><div id="cat-bars"></div></div>
+        <div class="dash-card"><div class="dash-card-hdr">TOP CITIZEN CONSENSUS</div><div id="top-solution-card"></div></div>
+      </div>
+      <div class="dash-card" style="margin-top:16px;">
+        <div class="dash-card-hdr">ALL REPORTED ISSUES
+          <div style="display:flex;gap:6px;">
+            <button class="sort-btn" onclick="sortTable('severity')">Severity ↕</button>
+            <button class="sort-btn" onclick="sortTable('votes')">Votes ↕</button>
+            <button class="sort-btn" onclick="sortTable('date')">Date ↕</button>
+          </div>
+        </div>
+        <div class="issues-table-wrap">
+          <table class="issues-table">
+            <thead><tr><th>#</th><th>Issue</th><th>Category</th><th>Severity</th><th>Location</th><th>Votes</th><th>Top Solution</th><th>Date</th></tr></thead>
+            <tbody id="issues-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN VIEW -->
+  <div id="admin-view" class="hidden" style="flex:1;">
+    <div class="admin-inner">
+      <div class="dash-header-row" style="margin-bottom:20px;">
+        <div>
+          <div class="dash-title">ADMIN</div>
+          <div class="dash-subtitle">SYSTEM CONTROL PANEL · <span id="admin-date"></span></div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost" onclick="refreshAdmin()">🔄 Refresh</button>
+          <button class="btn btn-amber" onclick="exportAdminCSV()">📊 Export CSV</button>
+          <button class="btn btn-accent" onclick="generatePDF()">📄 PDF Report</button>
+        </div>
+      </div>
+
+      <!-- Admin KPIs -->
+      <div class="admin-kpis" id="admin-kpis"></div>
+
+      <div class="admin-grid" style="margin-bottom:16px;">
+        <!-- Issue Management Table -->
+        <div class="admin-panel" style="grid-column:1/-1;">
+          <div class="admin-panel-hdr">
+            <div class="admin-panel-title">ISSUE MANAGEMENT</div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select class="form-select" style="width:auto;font-size:11px;padding:5px 28px 5px 10px;" id="admin-filter-sev" onchange="renderAdminTable()">
+                <option value="all">All Severity</option>
+                <option value="Critical">Critical</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+              <select class="form-select" style="width:auto;font-size:11px;padding:5px 28px 5px 10px;" id="admin-filter-status" onchange="renderAdminTable()">
+                <option value="all">All Status</option>
+                <option value="Open">Open</option>
+                <option value="Under Review">Under Review</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Resolved">Resolved</option>
+                <option value="Rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+          <div class="admin-panel-body">
+            <table class="admin-table">
+              <thead><tr><th>#</th><th>Issue</th><th>Category</th><th>Severity</th><th>Votes</th><th>Status</th><th>Assigned To</th><th>Actions</th></tr></thead>
+              <tbody id="admin-issues-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <!-- Users Table -->
+        <div class="admin-panel">
+          <div class="admin-panel-hdr">
+            <div class="admin-panel-title">REGISTERED USERS</div>
+            <span style="font-size:10px;color:var(--text-dim);font-family:var(--font-mono);" id="user-count-label">0 USERS</span>
+          </div>
+          <div class="admin-panel-body">
+            <table class="admin-table">
+              <thead><tr><th>User</th><th>Role</th><th>Reports</th><th>Votes</th><th>Actions</th></tr></thead>
+              <tbody id="admin-users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Column -->
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <!-- Activity Feed -->
+          <div class="admin-panel">
+            <div class="admin-panel-hdr"><div class="admin-panel-title">RECENT ACTIVITY</div></div>
+            <ul class="activity-feed" id="activity-feed"></ul>
+          </div>
+          <!-- System Health -->
+          <div class="admin-panel">
+            <div class="admin-panel-hdr"><div class="admin-panel-title">SYSTEM HEALTH</div></div>
+            <div style="padding:12px 18px;" id="system-health"></div>
+          </div>
+          <!-- Quick Actions -->
+          <div class="admin-panel">
+            <div class="admin-panel-hdr"><div class="admin-panel-title">QUICK ACTIONS</div></div>
+            <div style="padding:14px;" class="quick-action-grid">
+              <div class="quick-action" onclick="bulkResolve()"><div class="quick-action-icon">✅</div><div class="quick-action-label">Bulk Resolve Low</div></div>
+              <div class="quick-action" onclick="sendAlert()"><div class="quick-action-icon">📢</div><div class="quick-action-label">Send City Alert</div></div>
+              <div class="quick-action" onclick="generatePDF()"><div class="quick-action-icon">📄</div><div class="quick-action-label">Download Report</div></div>
+              <div class="quick-action" onclick="switchTab('map')"><div class="quick-action-icon">🗺</div><div class="quick-action-label">View City Map</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SUBMIT MODAL -->
+<div id="submit-modal" class="hidden">
+  <div class="modal-card">
+    <div class="modal-header"><div class="modal-title">📍 Report City Issue</div><button class="modal-close" onclick="closeSubmitModal()">✕</button></div>
+    <div class="location-preview"><span class="location-pin">📌</span><span id="modal-coords" style="font-family:var(--font-mono);font-size:11px;">Fetching coordinates…</span></div>
+    <div class="form-group"><label class="form-label">Problem Title</label><input class="form-input" id="f-title" placeholder="e.g. Signal malfunction causing accidents daily"/></div>
+    <div class="form-group"><label class="form-label">Description</label><textarea class="form-textarea" id="f-desc" placeholder="Describe the issue in detail…"></textarea></div>
+    <div class="form-group"><label class="form-label">Category</label><select class="form-select" id="f-cat"><option value="">AI will auto-detect (recommended)</option><option value="Traffic">Traffic</option><option value="Flooding">Flooding</option><option value="Garbage">Garbage</option><option value="Lighting">Lighting</option><option value="Infrastructure">Infrastructure</option><option value="Other">Other</option></select></div>
+    <div class="form-group">
+      <label class="form-label">Photo (Optional)</label>
+      <div class="image-upload" onclick="document.getElementById('f-image').click()"><div class="image-upload-icon">📸</div><div class="image-upload-text">Click to upload a photo</div></div>
+      <input type="file" id="f-image" accept="image/*" style="display:none;" onchange="previewImage(event)"/>
+      <img id="f-image-preview" class="image-preview hidden"/>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:4px;">
+      <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="closeSubmitModal()">Cancel</button>
+      <button class="btn btn-accent" style="flex:2;justify-content:center;" id="submit-btn" onclick="submitIssue()">🤖 Analyze & Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- API KEY MODAL -->
+<div id="apikey-modal" class="hidden" style="position:fixed;inset:0;z-index:600;background:rgba(5,7,15,0.9);backdrop-filter:blur(12px);display:none;align-items:center;justify-content:center;padding:20px;">
+  <div class="modal-card" style="max-width:420px;">
+    <div class="modal-header"><div class="modal-title">🤖 AI Configuration</div><button class="modal-close" onclick="closeApiKeyModal()">✕</button></div>
+    <div style="font-size:13px;color:var(--text-muted);line-height:1.7;margin-bottom:20px;">Enter your Anthropic API key to enable live Claude AI analysis. Your key stays in your browser only.</div>
+    <div class="form-group"><label class="form-label">Anthropic API Key</label><input class="form-input" id="api-key-input" type="password" placeholder="sk-ant-…"/></div>
+    <div style="font-size:11px;color:var(--text-dim);margin-bottom:16px;">Get a key at <a href="https://console.anthropic.com" target="_blank" style="color:var(--accent);">console.anthropic.com</a></div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-accent" style="flex:1;justify-content:center;" onclick="saveApiKey()">Enable Live AI</button>
+      <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="useMockAI()">Use Mock AI</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     CHAT WIDGET
+══════════════════════════════════════ -->
+<button id="chat-widget-btn" onclick="toggleChat()" title="EchoCity Assistant">
+  🤖
+  <div class="chat-notif" id="chat-notif"></div>
+</button>
+
+<div id="chat-panel" class="hidden">
+  <div class="chat-header">
+    <div class="chat-header-avatar">🏙</div>
+    <div class="chat-header-info">
+      <div class="chat-header-name">EchoCity Assistant</div>
+      <div class="chat-header-status"><div class="chat-status-dot"></div>AI-Powered · Always Online</div>
+    </div>
+    <button class="chat-close" onclick="toggleChat()">✕</button>
+  </div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-quick-btns" id="chat-quick-btns">
+    <button class="chat-quick-btn" onclick="sendQuick('How do I report an issue?')">How to report?</button>
+    <button class="chat-quick-btn" onclick="sendQuick('How does AI analysis work?')">AI analysis</button>
+    <button class="chat-quick-btn" onclick="sendQuick('How do I vote on solutions?')">Voting</button>
+    <button class="chat-quick-btn" onclick="sendQuick('What does the admin panel do?')">Admin panel</button>
+  </div>
+  <div class="chat-input-row">
+    <input class="chat-input" id="chat-input" placeholder="Ask anything about EchoCity…" onkeydown="if(event.key==='Enter')sendChatMsg()"/>
+    <button class="chat-send" id="chat-send-btn" onclick="sendChatMsg()">➤</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════
+let state = {
+  user: null, apiKey: '', useMock: true,
+  issues: [], markers: {},
+  currentFilter: 'all', sortField: 'date', sortDir: -1,
+  reportMode: false, pendingCoords: null,
+  selectedIssue: null, simTimeout: null, simCircle: null, map: null, votedMap: {},
+  chatOpen: false, chatHistory: [], chatLoading: false,
+  issueStatuses: {}, issueAssignees: {},
+};
+
+const MOCK_USERS = [
+  { name:'Priya Kumar', email:'priya@citizen.in', role:'citizen', avatar:'PK', reports:3, votes:12, color:'#00f5a0' },
+  { name:'Arjun Sharma', email:'arjun@citizen.in', role:'citizen', avatar:'AS', reports:1, votes:8, color:'#4da6ff' },
+  { name:'Lakshmi Nair', email:'lakshmi@citizen.in', role:'citizen', avatar:'LN', reports:5, votes:19, color:'#b08aff' },
+  { name:'IAS Ramesh', email:'ramesh@chennai.gov.in', role:'admin', avatar:'IR', reports:0, votes:0, color:'#ffb347' },
+  { name:'Meena Raj', email:'meena@citizen.in', role:'citizen', avatar:'MR', reports:2, votes:7, color:'#ff5757' },
+];
+const MOCK_ACTIVITY = [
+  { text:'New issue reported: Pothole on OMR near junction 14', time:'2 min ago', color:'#4da6ff' },
+  { text:'Solution "Install solar streetlights" received 5 new votes', time:'18 min ago', color:'#00f5a0' },
+  { text:'Issue "Signal malfunction" marked In Progress by admin', time:'1 hr ago', color:'#ffb347' },
+  { text:'New user Arjun Sharma registered as Citizen', time:'3 hr ago', color:'#b08aff' },
+  { text:'Garbage dump issue escalated to Critical severity', time:'5 hr ago', color:'#ff5757' },
+];
+const CAT_COLORS = { Traffic:'#ffb347', Flooding:'#4da6ff', Garbage:'#00f5a0', Lighting:'#b08aff', Infrastructure:'#ff5757', Other:'#666666' };
+const CAT_EMOJI = { Traffic:'🚦', Flooding:'🌊', Garbage:'🗑', Lighting:'💡', Infrastructure:'🏗', Other:'📍' };
+const SEV_CLASS = { Low:'sev-low', Medium:'sev-medium', High:'sev-high', Critical:'sev-critical' };
+const CAT_CLASS = { Traffic:'cat-traffic', Flooding:'cat-flooding', Garbage:'cat-garbage', Lighting:'cat-lighting', Infrastructure:'cat-infrastructure', Other:'cat-other' };
+const STATUS_CLASS = { 'Open':'status-open', 'Under Review':'status-review', 'In Progress':'status-progress', 'Resolved':'status-resolved', 'Rejected':'status-rejected' };
+
+// ════════════════════════════════════════
+// VIEW MANAGEMENT
+// ════════════════════════════════════════
+function showView(id, subMode) {
+  document.querySelectorAll('.view').forEach(v => v.classList.add('view-hidden'));
+  const t = document.getElementById(id);
+  t.classList.remove('view-hidden');
+  if (id === 'main-app') t.style.display = 'flex';
+  if (id === 'auth-page' && subMode) toggleAuthMode(subMode);
+}
+
+function switchTab(tab) {
+  const mapView = document.getElementById('map-view');
+  const dashView = document.getElementById('dashboard-view');
+  const adminView = document.getElementById('admin-view');
+  ['map','dash','admin'].forEach(t => document.getElementById('nav-'+t)?.classList.remove('active'));
+  mapView.style.display = 'none';
+  dashView.classList.add('hidden');
+  adminView.classList.add('hidden');
+  if (tab === 'map') { mapView.style.display = 'flex'; document.getElementById('nav-map').classList.add('active'); }
+  else if (tab === 'dashboard') { dashView.classList.remove('hidden'); document.getElementById('nav-dash').classList.add('active'); refreshDashboard(); }
+  else if (tab === 'admin') { adminView.classList.remove('hidden'); document.getElementById('nav-admin').classList.add('active'); refreshAdmin(); }
+}
+
+function toggleAuthMode(mode) {
+  document.getElementById('auth-login').classList.toggle('hidden', mode !== 'login');
+  document.getElementById('auth-signup').classList.toggle('hidden', mode !== 'signup');
+}
+
+// ════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════
+let selectedRole = 'citizen';
+function selectRole(role) {
+  selectedRole = role;
+  document.getElementById('role-citizen').classList.toggle('active', role === 'citizen');
+  document.getElementById('role-admin').classList.toggle('active', role === 'admin');
+}
+function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  if (!email || !pass) { toast('⚠ Fill in all fields', 'error'); return; }
+  const name = email.split('@')[0];
+  const role = email.includes('admin') || email.includes('gov') ? 'admin' : 'citizen';
+  loginUser({ name, email, role });
+}
+function handleSignup() {
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pass = document.getElementById('signup-pass').value;
+  if (!name || !email || !pass) { toast('⚠ Fill in all fields', 'error'); return; }
+  if (pass.length < 8) { toast('⚠ Password must be 8+ characters', 'error'); return; }
+  loginUser({ name, email, role: selectedRole });
+}
+function quickLogin(role) {
+  const demos = {
+    citizen: { name:'Priya Kumar', email:'priya@citizen.in', role:'citizen' },
+    admin: { name:'IAS Ramesh', email:'ramesh@chennai.gov.in', role:'admin' },
+  };
+  loginUser(demos[role]);
+}
+function loginUser(user) {
+  state.user = user;
+  document.getElementById('user-display-name').textContent = user.name;
+  document.getElementById('user-avatar-text').textContent = user.name[0].toUpperCase();
+  const tag = document.getElementById('user-role-tag');
+  tag.textContent = user.role === 'admin' ? 'ADMIN' : 'CITIZEN';
+  tag.style.background = user.role === 'admin' ? 'rgba(255,179,71,0.15)' : 'var(--accent-dim)';
+  tag.style.color = user.role === 'admin' ? 'var(--amber)' : 'var(--accent)';
+  // Show admin tab only for admin users
+  document.getElementById('nav-admin').style.display = user.role === 'admin' ? 'flex' : 'none';
+  showView('main-app');
+  initMap();
+  seedDemoData();
+  toast(`✅ Welcome, ${user.name}!`, 'success');
+  if (user.role === 'admin') setTimeout(() => switchTab('admin'), 500);
+}
+function logout() {
+  state.user = null; state.issues = []; state.markers = {}; state.map = null;
+  state.chatHistory = []; state.chatOpen = false;
+  document.getElementById('chat-panel').classList.add('hidden');
+  showView('landing'); toast('👋 Signed out successfully');
+}
+
+function launchDemo() { state.useMock = true; quickLogin('citizen'); }
+
+// ════════════════════════════════════════
+// MAP
+// ════════════════════════════════════════
+function initMap() {
+  if (state.map) return;
+  state.map = L.map('map', { zoomControl:false, attributionControl:true }).setView([13.0827, 80.2707], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:19 }).addTo(state.map);
+  L.control.zoom({ position:'bottomright' }).addTo(state.map);
+  state.map.on('click', handleMapClick);
+}
+
+function seedDemoData() {
+  const seeds = [
+    { lat:13.0418, lng:80.2341, title:'Severe waterlogging every monsoon', description:'The underpass floods every monsoon season causing 2-3 hour traffic blocks. Water level exceeds 4 feet.', category:'Flooding', severity:'High', solutions:[{title:'Build stormwater drain network',cost:'High'},{title:'Install water pumps at underpass',cost:'Medium'},{title:'Early warning SMS alerts',cost:'Low'}], votes:[14,8,21], reporter:'Anand S.' },
+    { lat:13.0499, lng:80.2124, title:'Signal malfunction — accidents daily', description:'Traffic light has been broken for 3 weeks, near-misses every day at peak hours.', category:'Traffic', severity:'Critical', solutions:[{title:'Install smart adaptive signals',cost:'High'},{title:'Deploy traffic officer immediately',cost:'Low'},{title:'Replace signal hardware',cost:'Medium'}], votes:[9,31,5], reporter:'Meena R.' },
+    { lat:13.1067, lng:80.2206, title:'Garbage dump near school', description:'Illegal dumping outside GHS Kolathur for 2 months — health hazard for 1200 children.', category:'Garbage', severity:'High', solutions:[{title:'Install CCTV + fine system',cost:'Medium'},{title:'Daily morning collection van',cost:'Low'},{title:'Community composting unit',cost:'Medium'}], votes:[18,12,3], reporter:'Lakshmi P.' },
+    { lat:13.0012, lng:80.2565, title:'Street lights broken for 6 months', description:'Entire 2km stretch of ECR dark at night. Two reported chain snatching incidents.', category:'Lighting', severity:'High', solutions:[{title:'Solar LED streetlights',cost:'Medium'},{title:'Repair existing wiring',cost:'Low'},{title:'Smart motion-sensor lights',cost:'High'}], votes:[22,7,15], reporter:'Vijay M.' },
+    { lat:13.0723, lng:80.2476, title:'Pothole causing accidents on highway', description:'3 ft wide pothole on OMR service road. 4 two-wheeler accidents in past month.', category:'Infrastructure', severity:'Critical', solutions:[{title:'Full road reconstruction',cost:'High'},{title:'Pothole filling spray system',cost:'Medium'},{title:'Emergency temporary patches',cost:'Low'}], votes:[33,11,7], reporter:'Ravi K.' },
+  ];
+  seeds.forEach(s => {
+    const issue = { ...s, id:'demo_'+Math.random().toString(36).slice(2), imageData:null, timestamp:new Date(Date.now()-Math.random()*7*86400000).toISOString() };
+    state.issues.push(issue);
+    state.issueStatuses[issue.id] = ['Open','Under Review','In Progress','Open','In Progress'][seeds.indexOf(s)] || 'Open';
+    state.issueAssignees[issue.id] = ['Ward Officer A','—','PWD Dept','BESCOM','PWD Dept'][seeds.indexOf(s)] || '—';
+    addMarker(issue);
+  });
+  renderIssuesList(); updateMapStats();
+}
+
+function toggleReportMode() {
+  if (state.user?.role === 'admin') { toast('⚠ Admin accounts cannot report issues', 'error'); return; }
+  state.reportMode = !state.reportMode;
+  const fab = document.getElementById('map-fab');
+  if (state.reportMode) {
+    fab.classList.add('active-mode');
+    document.getElementById('fab-icon').textContent = '✕';
+    document.getElementById('fab-text').textContent = 'Cancel — Click map to pin';
+    state.map.getContainer().style.cursor = 'crosshair';
+    toast('📍 Click anywhere on the map to drop a pin');
+  } else {
+    fab.classList.remove('active-mode');
+    document.getElementById('fab-icon').textContent = '📍';
+    document.getElementById('fab-text').textContent = 'Report an Issue';
+    state.map.getContainer().style.cursor = '';
+    document.getElementById('submit-modal').classList.add('hidden');
+    state.pendingCoords = null;
+  }
+}
+function handleMapClick(e) {
+  if (!state.reportMode) return;
+  state.pendingCoords = { lat:e.latlng.lat, lng:e.latlng.lng };
+  document.getElementById('modal-coords').textContent = `${e.latlng.lat.toFixed(5)}°N, ${e.latlng.lng.toFixed(5)}°E`;
+  document.getElementById('submit-modal').classList.remove('hidden');
+}
+function closeSubmitModal() {
+  document.getElementById('submit-modal').classList.add('hidden');
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-desc').value = '';
+  document.getElementById('f-cat').value = '';
+  document.getElementById('f-image-preview').classList.add('hidden');
+  if (state.reportMode) toggleReportMode();
+}
+function previewImage(event) {
+  const file = event.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => { const p=document.getElementById('f-image-preview'); p.src=e.target.result; p.classList.remove('hidden'); };
+  reader.readAsDataURL(file);
+}
+
+async function submitIssue() {
+  const title = document.getElementById('f-title').value.trim();
+  const desc = document.getElementById('f-desc').value.trim();
+  const manualCat = document.getElementById('f-cat').value;
+  const imgEl = document.getElementById('f-image-preview');
+  if (!title || !desc) { toast('⚠ Fill in both title and description', 'error'); return; }
+  if (!state.pendingCoords) { toast('⚠ Pin a location on the map first', 'error'); return; }
+  const coords = { ...state.pendingCoords };
+  closeSubmitModal(); showLoader('🤖 AI is analyzing the problem…');
+  let aiResult;
+  if (state.useMock || !state.apiKey) { await delay(1800); aiResult = mockAI(title, desc, manualCat); }
+  else { aiResult = await callClaudeAPI(title, desc, manualCat); }
+  const issue = { id:Date.now().toString(), lat:coords.lat, lng:coords.lng, title, description:desc, ...aiResult, votes:[0,0,0], timestamp:new Date().toISOString(), reporter:state.user?.name||'Anonymous', imageData:imgEl.classList.contains('hidden')?null:imgEl.src };
+  state.issues.push(issue);
+  state.issueStatuses[issue.id] = 'Open';
+  state.issueAssignees[issue.id] = '—';
+  addMarker(issue, true); renderIssuesList(); updateMapStats(); hideLoader();
+  openDetailPanel(issue); toast('✅ Issue reported & AI analyzed!', 'success');
+}
+
+async function callClaudeAPI(title, desc, manualCat) {
+  try {
+    const prompt = `You are an urban planning AI for Chennai, India. A citizen reported: "${title}". Details: "${desc}" ${manualCat?`Category: ${manualCat}`:''}\nRespond ONLY with valid JSON:\n{"category":"<Traffic|Flooding|Garbage|Lighting|Infrastructure|Other>","severity":"<Low|Medium|High|Critical>","solutions":[{"title":"<max 7 words>","cost":"<Low|Medium|High>"},{"title":"<max 7 words>","cost":"<Low|Medium|High>"},{"title":"<max 7 words>","cost":"<Low|Medium|High>"}]}`;
+    const res = await fetch('https://api.anthropic.com/v1/messages', { method:'POST', headers:{'Content-Type':'application/json','x-api-key':state.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:300, messages:[{role:'user',content:prompt}] }) });
+    const data = await res.json();
+    let text = data?.content?.[0]?.text?.trim()||'';
+    if (text.includes('```')) text = text.replace(/```json?|```/g,'').trim();
+    return JSON.parse(text);
+  } catch(e) { toast('⚠ AI call failed, using mock analysis','error'); return mockAI(title,desc,manualCat); }
+}
+
+function mockAI(title, desc, manualCat) {
+  const t = (title+' '+desc).toLowerCase();
+  let category = manualCat||'Other', severity = 'Medium';
+  if (!manualCat) {
+    if (t.includes('flood')||t.includes('water')||t.includes('drain')) { category='Flooding'; severity='High'; }
+    else if (t.includes('traffic')||t.includes('signal')||t.includes('jam')||t.includes('accident')) { category='Traffic'; severity='High'; }
+    else if (t.includes('garbage')||t.includes('waste')||t.includes('dump')) { category='Garbage'; severity='Medium'; }
+    else if (t.includes('light')||t.includes('dark')||t.includes('lamp')) { category='Lighting'; severity='Medium'; }
+    else if (t.includes('pothole')||t.includes('road')||t.includes('bridge')||t.includes('infra')) { category='Infrastructure'; severity='High'; }
+  }
+  if (t.includes('critical')||t.includes('accident')||t.includes('emergency')) severity='Critical';
+  else if (t.includes('minor')||t.includes('small')) severity='Low';
+  const sm = { Traffic:[{title:'Install smart adaptive signals',cost:'High'},{title:'Deploy traffic officer',cost:'Low'},{title:'Add dedicated bus lane',cost:'Medium'}], Flooding:[{title:'Build stormwater drain network',cost:'High'},{title:'Install flood pumps',cost:'Medium'},{title:'Early warning SMS system',cost:'Low'}], Garbage:[{title:'Install CCTV + fine system',cost:'Medium'},{title:'Daily morning collection van',cost:'Low'},{title:'Community composting unit',cost:'Medium'}], Lighting:[{title:'Solar LED streetlights',cost:'Medium'},{title:'Repair existing wiring',cost:'Low'},{title:'Motion-sensor smart lights',cost:'High'}], Infrastructure:[{title:'Full road reconstruction',cost:'High'},{title:'Pothole filling spray system',cost:'Medium'},{title:'Emergency temporary patches',cost:'Low'}], Other:[{title:'Conduct municipal survey',cost:'Low'},{title:'Allocate ward budget',cost:'Medium'},{title:'Long-term infrastructure plan',cost:'High'}] };
+  return { category, severity, solutions:sm[category] };
+}
+
+function addMarker(issue, isNew=false) {
+  const color = CAT_COLORS[issue.category]||'#666';
+  const icon = L.divIcon({ className:'', html:`<div class="city-pin${isNew?' new-pin':''}" style="background:${color};box-shadow:0 0 16px ${color}99;"></div>`, iconSize:[28,28], iconAnchor:[14,26] });
+  const marker = L.marker([issue.lat,issue.lng],{icon}).addTo(state.map);
+  marker.on('click',()=>{ openDetailPanel(issue); highlightIssueCard(issue.id); });
+  state.markers[issue.id] = marker;
+}
+
+function renderIssuesList() {
+  const list = document.getElementById('issues-list');
+  let filtered = state.issues.filter(i=>state.currentFilter==='all'||i.category===state.currentFilter);
+  filtered = [...filtered].reverse();
+  if (!filtered.length) { list.innerHTML=`<div class="empty-state"><div class="empty-icon">📍</div><div class="empty-text">No issues${state.currentFilter!=='all'?` in "${state.currentFilter}"`:''} yet.</div></div>`; return; }
+  list.innerHTML = filtered.map((issue,idx)=>{
+    const totalVotes = issue.votes.reduce((a,b)=>a+b,0);
+    const status = state.issueStatuses[issue.id]||'Open';
+    return `<div class="issue-card${state.selectedIssue?.id===issue.id?' selected':''}" id="icard-${issue.id}" onclick="onIssueCardClick('${issue.id}')" style="animation-delay:${idx*0.04}s">
+      <div class="issue-card-top"><div class="issue-card-title">${CAT_EMOJI[issue.category]||'📍'} ${issue.title}</div><span class="tag ${SEV_CLASS[issue.severity]||'sev-medium'}">${issue.severity}</span></div>
+      <div class="issue-card-meta"><span class="tag ${CAT_CLASS[issue.category]||'cat-other'}" style="font-size:9px;padding:2px 7px;">${issue.category}</span><span class="dot"></span><span class="tag ${STATUS_CLASS[status]||'status-open'}" style="font-size:9px;padding:2px 7px;">${status}</span></div>
+      <div class="issue-card-bottom"><div class="vote-chip">🗳 ${totalVotes} votes</div><div style="font-size:10px;color:var(--text-dim);">${issue.reporter||'Anonymous'}</div></div>
+    </div>`;
+  }).join('');
+}
+function onIssueCardClick(id) { const issue=state.issues.find(i=>i.id===id); if(!issue) return; openDetailPanel(issue); state.map.flyTo([issue.lat,issue.lng],15,{animate:true,duration:0.5}); }
+function highlightIssueCard(id) { document.querySelectorAll('.issue-card').forEach(c=>c.classList.remove('selected')); document.getElementById('icard-'+id)?.classList.add('selected'); }
+function filterIssues(cat,btn) { state.currentFilter=cat; document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderIssuesList(); }
+
+function openDetailPanel(issue) {
+  state.selectedIssue = issue; highlightIssueCard(issue.id);
+  document.getElementById('dp-title').textContent = issue.title;
+  const maxV = Math.max(...issue.votes,1);
+  const solsHTML = issue.solutions.map((sol,i)=>{
+    const pct = Math.round((issue.votes[i]/maxV)*100);
+    const costClass = sol.cost==='Low'?'cost-low':sol.cost==='Medium'?'cost-medium':'cost-high';
+    const isVoted = state.votedMap[issue.id]===i;
+    return `<div class="solution-item"><div class="sol-top"><div class="sol-title">${sol.title}</div><span class="sol-cost ${costClass}">${sol.cost}</span></div><div class="vote-bar-bg"><div class="vote-bar-fill" id="vbar-${issue.id}-${i}" style="width:${pct}%"></div></div><div class="sol-actions"><button class="sol-btn sol-vote${isVoted?' voted':''}" id="vbtn-${issue.id}-${i}" onclick="voteOnSolution('${issue.id}',${i})">👍 <span id="vc-${issue.id}-${i}">${issue.votes[i]}</span></button><button class="sol-btn sol-sim" onclick="simulateImpact('${issue.id}',${i})">⚡ Simulate</button></div></div>`;
+  }).join('');
+  const imgHTML = issue.imageData?`<img src="${issue.imageData}" style="width:100%;height:160px;object-fit:cover;border-radius:var(--r);margin-bottom:14px;"/>`:`<div class="dp-img">${CAT_EMOJI[issue.category]||'📍'}</div>`;
+  const status = state.issueStatuses[issue.id]||'Open';
+  document.getElementById('dp-body').innerHTML = `${imgHTML}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;"><span class="tag ${CAT_CLASS[issue.category]||'cat-other'}">${CAT_EMOJI[issue.category]||'📍'} ${issue.category}</span><span class="tag ${SEV_CLASS[issue.severity]||'sev-medium'}">${issue.severity} Severity</span><span class="tag ${STATUS_CLASS[status]||'status-open'}">${status}</span></div><p class="dp-desc">${issue.description}</p><div class="section-header">AI SOLUTIONS</div>${solsHTML}<div class="section-header">DETAILS</div><div class="dp-meta-row">📌 <strong>Location</strong>${issue.lat.toFixed(4)}°N, ${issue.lng.toFixed(4)}°E</div><div class="dp-meta-row">👤 <strong>Reported by</strong>${issue.reporter||'Anonymous'}</div><div class="dp-meta-row">📅 <strong>Date</strong>${new Date(issue.timestamp).toLocaleDateString('en-IN',{dateStyle:'long'})}</div><div class="dp-meta-row">🗳 <strong>Total votes</strong>${issue.votes.reduce((a,b)=>a+b,0)}</div>`;
+  document.getElementById('dp-footer').innerHTML = `<button class="btn btn-ghost" style="width:100%;justify-content:center;" onclick="state.map.flyTo([${issue.lat},${issue.lng}],16,{animate:true,duration:0.6})">🎯 Center on Map</button>`;
+  document.getElementById('detail-panel').classList.remove('hidden');
+}
+function closeDetailPanel() { document.getElementById('detail-panel').classList.add('hidden'); state.selectedIssue=null; document.querySelectorAll('.issue-card').forEach(c=>c.classList.remove('selected')); }
+
+function voteOnSolution(issueId, solIdx) {
+  const issue = state.issues.find(i=>i.id===issueId); if (!issue) return;
+  if (state.votedMap[issueId]!==undefined) { toast('⚠ You already voted on this issue'); return; }
+  state.votedMap[issueId] = solIdx; issue.votes[solIdx]++;
+  document.getElementById(`vc-${issueId}-${solIdx}`).textContent = issue.votes[solIdx];
+  const maxV = Math.max(...issue.votes,1);
+  issue.votes.forEach((v,i)=>{ const bar=document.getElementById(`vbar-${issueId}-${i}`); if(bar) bar.style.width=Math.round((v/maxV)*100)+'%'; });
+  document.getElementById(`vbtn-${issueId}-${solIdx}`)?.classList.add('voted');
+  updateMapStats(); toast('🗳 Vote recorded!','success');
+}
+
+function simulateImpact(issueId, solIdx) {
+  const issue = state.issues.find(i=>i.id===issueId); if (!issue) return;
+  const sol = issue.solutions[solIdx];
+  if (state.simCircle) { state.map.removeLayer(state.simCircle); state.simCircle=null; }
+  state.simCircle = L.circle([issue.lat,issue.lng],{radius:700,color:'#00f5a0',fillColor:'#00f5a0',fillOpacity:0.07,weight:2,opacity:0.5,dashArray:'6 4'}).addTo(state.map);
+  const sims = { Low:{traffic:'8–12%',time:'5–8 min/day',flood:'Minimal change',conf:'72%'}, Medium:{traffic:'18–25%',time:'12–18 min/day',flood:'Reduced 30%',conf:'81%'}, High:{traffic:'28–40%',time:'20–30 min/day',flood:'Reduced 60%',conf:'89%'} };
+  const s = sims[sol.cost]||sims['Medium'];
+  document.getElementById('sim-traffic').textContent=s.traffic; document.getElementById('sim-time').textContent=s.time; document.getElementById('sim-flood').textContent=s.flood; document.getElementById('sim-cost').textContent=sol.cost; document.getElementById('sim-conf').textContent=s.conf;
+  document.getElementById('sim-overlay').classList.remove('hidden');
+  clearTimeout(state.simTimeout);
+  state.simTimeout = setTimeout(()=>{ document.getElementById('sim-overlay').classList.add('hidden'); if(state.simCircle){state.map.removeLayer(state.simCircle);state.simCircle=null;} },7000);
+  toast('⚡ Simulation running…','success');
+}
+
+function updateMapStats() {
+  document.getElementById('ms-issues').textContent = state.issues.length;
+  document.getElementById('ms-votes').textContent = state.issues.reduce((a,p)=>a+p.votes.reduce((x,y)=>x+y,0),0);
+  document.getElementById('ms-high').textContent = state.issues.filter(p=>p.severity==='High'||p.severity==='Critical').length;
+}
+
+// ════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════
+let sortDir = { field:'date', dir:-1 };
+function refreshDashboard() {
+  document.getElementById('dash-date').textContent = new Date().toLocaleDateString('en-IN',{dateStyle:'long'});
+  const issues = state.issues;
+  const totalVotes = issues.reduce((a,p)=>a+p.votes.reduce((x,y)=>x+y,0),0);
+  const high = issues.filter(p=>p.severity==='High'||p.severity==='Critical').length;
+  const cats = new Set(issues.map(p=>p.category)).size;
+  document.getElementById('dash-kpis').innerHTML = [
+    {label:'TOTAL ISSUES',val:issues.length,color:'var(--blue)',cls:'kpi-blue',sub:'Reported by citizens'},
+    {label:'COMMUNITY VOTES',val:totalVotes,color:'var(--accent)',cls:'kpi-green',sub:'Across all solutions'},
+    {label:'HIGH/CRITICAL',val:high,color:'var(--red)',cls:'kpi-red',sub:'Requiring urgent action'},
+    {label:'CATEGORIES',val:cats,color:'var(--purple)',cls:'kpi-purple',sub:'Problem types identified'},
+    {label:'RESOLVED',val:Object.values(state.issueStatuses).filter(s=>s==='Resolved').length,color:'var(--amber)',cls:'kpi-amber',sub:'Marked as complete'},
+  ].map(k=>`<div class="kpi-card ${k.cls}"><div class="kpi-label">${k.label}</div><div class="kpi-num" style="color:${k.color}">${k.val}</div><div class="kpi-sub">${k.sub}</div></div>`).join('');
+  const catCount = {};
+  issues.forEach(p=>catCount[p.category]=(catCount[p.category]||0)+1);
+  const sortedCats = Object.entries(catCount).sort(([,a],[,b])=>b-a);
+  const maxCat = sortedCats[0]?.[1]||1;
+  document.getElementById('cat-bars').innerHTML = sortedCats.map(([cat,count])=>`<div class="cat-bar-item"><div class="cat-bar-label">${CAT_EMOJI[cat]} ${cat}</div><div class="cat-bar-track"><div class="cat-bar-fill" style="width:${(count/maxCat*100).toFixed(0)}%;background:${CAT_COLORS[cat]}"></div></div><div class="cat-bar-count">${count}</div></div>`).join('')||'<div style="color:var(--text-dim);font-size:13px;">No data yet</div>';
+  let topSol=null,topV=0;
+  issues.forEach(p=>p.votes.forEach((v,i)=>{ if(v>topV&&p.solutions[i]){topV=v;topSol={text:p.solutions[i].title,pin:p.title,votes:v};} }));
+  document.getElementById('top-solution-card').innerHTML = topSol?`<div class="top-sol-card"><div class="top-sol-rank">#1</div><div class="top-sol-text">${topSol.text}</div><div class="top-sol-issue">For: ${topSol.pin}</div><div class="top-sol-votes">${topSol.votes} citizen votes</div></div>`:`<div style="color:var(--text-dim);font-size:13px;padding:20px 0;">No votes yet — head to the map and vote!</div>`;
+  renderTable(issues);
+}
+function sortTable(field) {
+  if (sortDir.field===field) sortDir.dir*=-1; else { sortDir.field=field; sortDir.dir=-1; }
+  const sorted = [...state.issues].sort((a,b)=>{
+    if (field==='votes') return sortDir.dir*(b.votes.reduce((x,y)=>x+y,0)-a.votes.reduce((x,y)=>x+y,0));
+    if (field==='severity') { const o={Critical:4,High:3,Medium:2,Low:1}; return sortDir.dir*((o[b.severity]||0)-(o[a.severity]||0)); }
+    return sortDir.dir*(new Date(b.timestamp)-new Date(a.timestamp));
+  });
+  renderTable(sorted);
+}
+function renderTable(issues) {
+  const tbody = document.getElementById('issues-tbody');
+  if (!issues.length) { tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:32px;">No issues reported yet</td></tr>'; return; }
+  tbody.innerHTML = issues.map((issue,i)=>{
+    const totalVotes = issue.votes.reduce((a,b)=>a+b,0);
+    const topSolIdx = issue.votes.indexOf(Math.max(...issue.votes));
+    const topSol = issue.solutions[topSolIdx];
+    const status = state.issueStatuses[issue.id]||'Open';
+    return `<tr><td style="color:var(--text-dim);font-family:var(--font-mono);">${i+1}</td><td class="td-title">${CAT_EMOJI[issue.category]||'📍'} ${issue.title}</td><td><span class="tag ${CAT_CLASS[issue.category]||'cat-other'}" style="font-size:9px;">${issue.category}</span></td><td><span class="tag ${SEV_CLASS[issue.severity]||'sev-medium'}">${issue.severity}</span></td><td class="td-loc">${issue.lat.toFixed(3)}°N, ${issue.lng.toFixed(3)}°E</td><td style="font-family:var(--font-mono);font-size:13px;color:var(--accent);">${totalVotes}</td><td style="font-size:11px;max-width:160px;color:var(--text-muted);">${topSol?.title||'—'}</td><td style="font-family:var(--font-mono);font-size:10px;color:var(--text-dim);">${new Date(issue.timestamp).toLocaleDateString('en-IN')}</td></tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+// ADMIN PAGE
+// ════════════════════════════════════════
+function refreshAdmin() {
+  document.getElementById('admin-date').textContent = new Date().toLocaleDateString('en-IN',{dateStyle:'long'});
+  const issues = state.issues;
+  const totalVotes = issues.reduce((a,p)=>a+p.votes.reduce((x,y)=>x+y,0),0);
+  const resolved = Object.values(state.issueStatuses).filter(s=>s==='Resolved').length;
+  const critical = issues.filter(p=>p.severity==='Critical').length;
+  const inProgress = Object.values(state.issueStatuses).filter(s=>s==='In Progress').length;
+
+  document.getElementById('admin-kpis').innerHTML = [
+    {label:'TOTAL ISSUES',val:issues.length,cls:'ak-blue',color:'var(--blue)',trend:'↑ 2 this week'},
+    {label:'CRITICAL',val:critical,cls:'ak-red',color:'var(--red)',trend:'Requires immediate action'},
+    {label:'IN PROGRESS',val:inProgress,cls:'ak-purple',color:'var(--purple)',trend:'Being actioned'},
+    {label:'RESOLVED',val:resolved,cls:'ak-green',color:'var(--accent)',trend:'Successfully closed'},
+    {label:'TOTAL VOTES',val:totalVotes,cls:'ak-amber',color:'var(--amber)',trend:'Community engagement'},
+  ].map(k=>`<div class="admin-kpi ${k.cls}"><div class="ak-label">${k.label}</div><div class="ak-val" style="color:${k.color}">${k.val}</div><div class="ak-trend">${k.trend}</div></div>`).join('');
+
+  renderAdminTable();
+  renderUsersTable();
+  renderActivityFeed();
+  renderSystemHealth(issues, totalVotes, resolved);
+}
+
+function renderAdminTable() {
+  const sevFilter = document.getElementById('admin-filter-sev')?.value||'all';
+  const statusFilter = document.getElementById('admin-filter-status')?.value||'all';
+  let issues = state.issues.filter(i=>{
+    const status = state.issueStatuses[i.id]||'Open';
+    return (sevFilter==='all'||i.severity===sevFilter) && (statusFilter==='all'||status===statusFilter);
+  });
+  const tbody = document.getElementById('admin-issues-tbody');
+  if (!issues.length) { tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--text-dim);padding:32px;">No issues match the filter</td></tr>'; return; }
+  tbody.innerHTML = issues.map((issue,i)=>{
+    const totalVotes = issue.votes.reduce((a,b)=>a+b,0);
+    const status = state.issueStatuses[issue.id]||'Open';
+    const assignee = state.issueAssignees[issue.id]||'—';
+    return `<tr>
+      <td style="color:var(--text-dim);font-family:var(--font-mono);font-size:11px;">${i+1}</td>
+      <td style="max-width:200px;font-size:12px;font-weight:500;">${CAT_EMOJI[issue.category]||'📍'} ${issue.title}</td>
+      <td><span class="tag ${CAT_CLASS[issue.category]||'cat-other'}" style="font-size:9px;">${issue.category}</span></td>
+      <td><span class="tag ${SEV_CLASS[issue.severity]||'sev-medium'}">${issue.severity}</span></td>
+      <td style="font-family:var(--font-mono);font-size:12px;color:var(--accent);">${totalVotes}</td>
+      <td>
+        <select class="status-select" onchange="updateIssueStatus('${issue.id}',this.value)">
+          ${['Open','Under Review','In Progress','Resolved','Rejected'].map(s=>`<option value="${s}" ${status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td style="font-size:11px;color:var(--text-muted);">${assignee}</td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="assign-btn" onclick="reassignIssue('${issue.id}')">Assign</button>
+        <button class="delete-btn" onclick="deleteIssue('${issue.id}')">Delete</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderUsersTable() {
+  const tbody = document.getElementById('admin-users-tbody');
+  document.getElementById('user-count-label').textContent = MOCK_USERS.length+' USERS';
+  tbody.innerHTML = MOCK_USERS.map(u=>`<tr>
+    <td><div style="display:flex;align-items:center;gap:8px;">
+      <div class="user-row-avatar" style="background:${u.color}22;color:${u.color};font-size:10px;">${u.avatar}</div>
+      <div><div style="font-size:12px;font-weight:500;">${u.name}</div><div style="font-size:10px;color:var(--text-dim);font-family:var(--font-mono);">${u.email}</div></div>
+    </div></td>
+    <td><span class="tag" style="${u.role==='admin'?'background:var(--amber-dim);color:var(--amber)':'background:var(--accent-dim);color:var(--accent)'}">${u.role.toUpperCase()}</span></td>
+    <td style="font-family:var(--font-mono);font-size:12px;color:var(--blue);">${u.reports}</td>
+    <td style="font-family:var(--font-mono);font-size:12px;color:var(--accent);">${u.votes}</td>
+    <td><button class="assign-btn" onclick="toast('✉ Message sent to ${u.name}','success')">Message</button></td>
+  </tr>`).join('');
+}
+
+function renderActivityFeed() {
+  document.getElementById('activity-feed').innerHTML = MOCK_ACTIVITY.map(a=>`<li class="activity-item">
+    <div class="activity-dot-wrap"><div class="activity-dot" style="background:${a.color}"></div></div>
+    <div class="activity-content"><div class="activity-text">${a.text}</div><div class="activity-time">${a.time}</div></div>
+  </li>`).join('');
+}
+
+function renderSystemHealth(issues, totalVotes, resolved) {
+  const resolveRate = issues.length ? Math.round((resolved/issues.length)*100) : 0;
+  const engagement = issues.length ? Math.min(100,Math.round((totalVotes/(issues.length*3))*100)) : 0;
+  document.getElementById('system-health').innerHTML = [
+    {label:'Issue Resolution Rate',val:resolveRate+'%',fill:resolveRate,color:'var(--accent)'},
+    {label:'Community Engagement',val:engagement+'%',fill:engagement,color:'var(--blue)'},
+    {label:'AI Uptime',val:'99.8%',fill:99.8,color:'var(--accent)'},
+    {label:'Response Time (avg)',val:'1.2s',fill:80,color:'var(--amber)'},
+  ].map(h=>`<div class="health-item"><div><div class="health-label">${h.label}</div><div class="health-bar"><div class="health-bar-fill" style="width:${h.fill}%;background:${h.color}"></div></div></div><div class="health-val" style="color:${h.color}">${h.val}</div></div>`).join('');
+}
+
+function updateIssueStatus(issueId, newStatus) {
+  state.issueStatuses[issueId] = newStatus;
+  renderIssuesList(); renderAdminTable();
+  toast(`✅ Status updated to "${newStatus}"`, 'success');
+  MOCK_ACTIVITY.unshift({ text:`Issue status changed to "${newStatus}"`, time:'Just now', color:'#ffb347' });
+  MOCK_ACTIVITY.splice(8);
+}
+function reassignIssue(issueId) {
+  const depts = ['PWD Dept','Ward Officer A','BESCOM','Water Board','CMDA','Traffic Police'];
+  const dept = depts[Math.floor(Math.random()*depts.length)];
+  state.issueAssignees[issueId] = dept;
+  renderAdminTable();
+  toast(`📋 Issue assigned to ${dept}`, 'success');
+}
+function deleteIssue(issueId) {
+  if (!confirm('Delete this issue? This cannot be undone.')) return;
+  state.issues = state.issues.filter(i=>i.id!==issueId);
+  if (state.markers[issueId]) { state.map.removeLayer(state.markers[issueId]); delete state.markers[issueId]; }
+  delete state.issueStatuses[issueId]; delete state.issueAssignees[issueId];
+  renderAdminTable(); renderIssuesList(); updateMapStats(); refreshAdmin();
+  toast('🗑 Issue deleted', 'error');
+}
+function bulkResolve() {
+  let count = 0;
+  state.issues.forEach(i=>{ if(i.severity==='Low'){ state.issueStatuses[i.id]='Resolved'; count++; } });
+  renderAdminTable(); renderIssuesList(); refreshAdmin();
+  toast(`✅ Bulk resolved ${count} Low-severity issues`, 'success');
+}
+function sendAlert() { toast('📢 City-wide alert sent to all registered citizens!', 'success'); }
+function exportAdminCSV() {
+  const rows = [['ID','Title','Category','Severity','Status','Votes','Assignee','Date']];
+  state.issues.forEach(i=>rows.push([i.id,`"${i.title}"`,i.category,i.severity,state.issueStatuses[i.id]||'Open',i.votes.reduce((a,b)=>a+b,0),state.issueAssignees[i.id]||'—',new Date(i.timestamp).toLocaleDateString('en-IN')]));
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='EchoCity_Issues.csv'; a.click();
+  toast('📊 CSV exported!', 'success');
+}
+
+// ════════════════════════════════════════
+// CHAT WIDGET
+// ════════════════════════════════════════
+const CHAT_SYSTEM_PROMPT = `You are EchoCity Assistant, a helpful AI chatbot embedded in the EchoCity smart city platform. EchoCity is used in Chennai, India, to help citizens report city problems (potholes, floods, garbage, broken lights, traffic issues), vote on AI-generated solutions, and let government admins manage and resolve them.
+
+You answer questions ONLY about EchoCity and its features:
+- Reporting issues (click map → drop pin → fill form → AI analyzes)
+- AI analysis by Claude (auto-detects category, severity, generates 3 solutions with cost estimates)
+- Voting on solutions (each citizen gets 1 vote per issue)
+- Impact simulation (shows estimated traffic reduction, flood risk, time saved)
+- Admin panel (manage issues, change status, assign departments, view users, export CSV, download PDF reports)
+- Dashboard (KPIs, category breakdown, top-voted solutions, issue table)
+- API key setup for live AI vs mock AI mode
+
+Keep responses concise and friendly. Use bullet points for step-by-step explanations. If asked something unrelated to EchoCity, politely redirect to EchoCity topics.`;
+
+function toggleChat() {
+  state.chatOpen = !state.chatOpen;
+  const panel = document.getElementById('chat-panel');
+  const notif = document.getElementById('chat-notif');
+  if (state.chatOpen) {
+    panel.classList.remove('hidden');
+    notif.style.display = 'none';
+    if (state.chatHistory.length === 0) {
+      addBotMessage("Hi! I'm the **EchoCity Assistant** 🏙\n\nI can help you with anything about this platform — reporting issues, AI analysis, voting, the admin panel, and more. What would you like to know?");
+    }
+  } else {
+    panel.classList.add('hidden');
+  }
+}
+
+function addBotMessage(text) {
+  const messages = document.getElementById('chat-messages');
+  const now = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  const div = document.createElement('div');
+  div.className = 'chat-msg';
+  div.innerHTML = `<div class="msg-avatar bot-av">🤖</div><div><div class="msg-bubble bot-bubble">${formatChatText(text)}</div><div class="msg-time">${now}</div></div>`;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+  state.chatHistory.push({ role:'assistant', content:text });
+}
+
+function addUserMessage(text) {
+  const messages = document.getElementById('chat-messages');
+  const now = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  const initial = state.user?.name?.[0]?.toUpperCase()||'U';
+  const div = document.createElement('div');
+  div.className = 'chat-msg user-msg';
+  div.innerHTML = `<div class="msg-avatar user-av">${initial}</div><div><div class="msg-bubble user-bubble">${escapeHtml(text)}</div><div class="msg-time" style="text-align:left;">${now}</div></div>`;
+  document.getElementById('chat-messages').appendChild(div);
+  document.getElementById('chat-messages').scrollTop = document.getElementById('chat-messages').scrollHeight;
+  state.chatHistory.push({ role:'user', content:text });
+}
+
+function showTyping() {
+  const messages = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.id = 'typing-indicator';
+  div.className = 'chat-msg typing-indicator';
+  div.innerHTML = `<div class="msg-avatar bot-av" style="font-size:12px;">🤖</div><div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+}
+function hideTyping() { document.getElementById('typing-indicator')?.remove(); }
+
+function formatChatText(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/^- (.+)$/gm,'<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g,'<ul style="padding-left:14px;margin:6px 0;">$&</ul>')
+    .replace(/\n/g,'<br>');
+}
+function escapeHtml(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+async function sendChatMsg() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text || state.chatLoading) return;
+  input.value = '';
+  addUserMessage(text);
+  document.getElementById('chat-quick-btns').style.display = 'none';
+  await getChatReply(text);
+}
+
+function sendQuick(text) {
+  if (state.chatLoading) return;
+  document.getElementById('chat-input').value = text;
+  sendChatMsg();
+}
+
+async function getChatReply(userMsg) {
+  state.chatLoading = true;
+  document.getElementById('chat-send-btn').disabled = true;
+  showTyping();
+
+  if (state.useMock || !state.apiKey) {
+    await delay(1000 + Math.random()*800);
+    hideTyping();
+    const reply = getMockChatReply(userMsg);
+    addBotMessage(reply);
+  } else {
+    try {
+      const messages = state.chatHistory.slice(-10).filter(m=>m.role!=='assistant'||m!==state.chatHistory[state.chatHistory.length-1]);
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':state.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:400, system:CHAT_SYSTEM_PROMPT, messages:state.chatHistory.slice(-8) })
+      });
+      const data = await res.json();
+      hideTyping();
+      const reply = data?.content?.[0]?.text?.trim()||"I'm having trouble connecting. Please try again!";
+      addBotMessage(reply);
+    } catch(e) {
+      hideTyping();
+      addBotMessage("Sorry, I couldn't connect to the AI. Try setting your API key or ask again!");
+    }
+  }
+
+  state.chatLoading = false;
+  document.getElementById('chat-send-btn').disabled = false;
+}
+
+function getMockChatReply(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('report')||m.includes('issue')||m.includes('pin')||m.includes('how do i')) {
+    return `**To report a city issue:**\n- Click **"Report an Issue"** button on the map\n- Click anywhere on the map to drop a pin\n- Fill in the title and description\n- Optionally upload a photo\n- Hit **"Analyze & Submit"** — Claude AI will auto-detect the category, severity, and generate 3 solution options!`;
+  }
+  if (m.includes('ai')||m.includes('claude')||m.includes('analyz')) {
+    return `**How AI Analysis works:**\n- When you submit an issue, Claude AI reads your title and description\n- It auto-detects the **category** (Traffic, Flooding, Garbage, etc.)\n- Assigns a **severity** (Low → Critical)\n- Generates **3 actionable solutions** with Low/Medium/High cost estimates\n\nYou can set a real Anthropic API key via the **"Set API Key"** button for live AI, or use Mock AI mode for testing.`;
+  }
+  if (m.includes('vote')||m.includes('voting')) {
+    return `**Community Voting:**\n- Click any issue on the map or sidebar to open it\n- You'll see 3 AI-generated solutions with vote bars\n- Click 👍 on the solution you prefer\n- Each citizen gets **1 vote per issue**\n- Vote counts are visible in real-time and help government prioritize!`;
+  }
+  if (m.includes('admin')||m.includes('panel')||m.includes('government')) {
+    return `**The Admin Panel** (visible only to government/admin accounts) lets you:\n- **Manage issues** — change status (Open → In Progress → Resolved), assign to departments\n- **Filter issues** by severity or status\n- **View registered users** and send messages\n- **Export CSV** of all issues\n- **Download PDF report** for official use\n- **Quick Actions** — bulk resolve, send city alerts\n\nLog in with an admin account to access it!`;
+  }
+  if (m.includes('simulat')||m.includes('impact')) {
+    return `**Impact Simulation:**\n- Open any issue detail panel\n- Click **"⚡ Simulate"** next to any solution\n- EchoCity will show estimated:\n  - Traffic reduction %\n  - Daily time saved per commuter\n  - Flood risk change\n  - Confidence score\n- A green circle will appear on the map showing the affected radius!`;
+  }
+  if (m.includes('dashboard')) {
+    return `**The Dashboard** shows city-wide analytics:\n- KPI cards (total issues, votes, critical count, resolved)\n- Category breakdown bar chart\n- Top citizen-voted solution\n- Full sortable issue table\n\nAdmins can also **download a PDF report** directly from the dashboard for official meetings!`;
+  }
+  if (m.includes('pdf')||m.includes('report')||m.includes('download')) {
+    return `**Downloading a Report:**\n- Go to the **Dashboard** or **Admin panel**\n- Click **"📄 Download PDF Report"**\n- The PDF includes KPIs, category breakdowns, top solution, and a full issue log — ready for government presentations!`;
+  }
+  if (m.includes('api')||m.includes('key')||m.includes('anthropic')) {
+    return `**Setting up Live AI:**\n- Click **"Set API Key"** in the top bar\n- Enter your Anthropic API key (starts with sk-ant-)\n- Get one at console.anthropic.com\n- Once set, issue analysis and this chat will use **real Claude AI** instead of mock responses!`;
+  }
+  if (m.includes('hello')||m.includes('hi')||m.includes('hey')||m.includes('help')) {
+    return `Hello! 👋 I'm the EchoCity Assistant. I can help you with:\n- **Reporting issues** on the city map\n- Understanding **AI analysis & solutions**\n- **Voting** on community solutions\n- Using the **Admin panel** (for govt users)\n- **Dashboard** and PDF reports\n- Setting up a **live AI API key**\n\nWhat would you like to know?`;
+  }
+  return `I can help you with EchoCity features like **reporting issues**, **AI analysis**, **voting**, the **admin panel**, and **dashboard reports**.\n\nCould you rephrase your question or pick one of the quick topics above?`;
+}
+
+// ════════════════════════════════════════
+// PDF REPORT
+// ════════════════════════════════════════
+function generatePDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const issues = state.issues;
+  const totalVotes = issues.reduce((a,p)=>a+p.votes.reduce((x,y)=>x+y,0),0);
+  const high = issues.filter(p=>p.severity==='High'||p.severity==='Critical').length;
+  const catCount = {}; issues.forEach(p=>catCount[p.category]=(catCount[p.category]||0)+1);
+  let topSol=null,topV=0; issues.forEach(p=>p.votes.forEach((v,i)=>{if(v>topV&&p.solutions[i]){topV=v;topSol={text:p.solutions[i].title,pin:p.title,votes:v};}}));
+  doc.setFillColor(5,7,15); doc.rect(0,0,210,297,'F');
+  doc.setFillColor(0,245,160); doc.rect(0,0,210,14,'F');
+  doc.setTextColor(0,0,0); doc.setFontSize(10); doc.setFont('helvetica','bold');
+  doc.text('ECHOCITY — AI SMART CITY PLATFORM',14,9);
+  doc.setTextColor(150,150,150); doc.setFontSize(8);
+  doc.text(`Generated: ${new Date().toLocaleDateString('en-IN',{dateStyle:'long'})}`,140,9);
+  doc.setTextColor(230,235,245); doc.setFontSize(28); doc.setFont('helvetica','bold');
+  doc.text('GOVERNMENT REPORT',14,35);
+  doc.setFontSize(11); doc.setFont('helvetica','normal'); doc.setTextColor(100,110,130);
+  doc.text('Chennai City · Weekly Issue Summary',14,44);
+  const kpis=[{label:'Issues',val:issues.length,color:[77,166,255]},{label:'Votes',val:totalVotes,color:[0,245,160]},{label:'Critical',val:high,color:[255,87,87]}];
+  doc.setFillColor(13,18,37); doc.roundedRect(14,52,182,28,4,4,'F');
+  kpis.forEach((k,i)=>{ const x=30+i*62; doc.setFontSize(22); doc.setFont('helvetica','bold'); doc.setTextColor(...k.color); doc.text(String(k.val),x,67); doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(100,110,130); doc.text(k.label,x,74); });
+  doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(230,235,245);
+  doc.text('ISSUES BY CATEGORY',14,94); doc.setDrawColor(30,40,60); doc.line(14,97,196,97);
+  Object.entries(catCount).sort(([,a],[,b])=>b-a).forEach(([cat,count],i)=>{ const y=106+i*10; doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.setTextColor(180,185,200); doc.text(`${cat}`,14,y); doc.setFillColor(30,40,60); doc.roundedRect(70,y-5,100,5,1,1,'F'); const barW=Math.max(4,(count/(issues.length||1))*100); doc.setFillColor(0,245,160); doc.roundedRect(70,y-5,barW,5,1,1,'F'); doc.setTextColor(100,110,130); doc.text(String(count),175,y); });
+  const startY=106+Object.keys(catCount).length*10+10;
+  doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(230,235,245);
+  doc.text('TOP CITIZEN-VOTED SOLUTION',14,startY); doc.line(14,startY+3,196,startY+3);
+  doc.setFillColor(13,18,37); doc.roundedRect(14,startY+7,182,22,4,4,'F');
+  doc.setFontSize(12); doc.setFont('helvetica','bold'); doc.setTextColor(0,245,160);
+  doc.text(`"${topSol?.text||'No votes yet'}"`,20,startY+18);
+  doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(100,110,130);
+  doc.text(`${topSol?.votes||0} votes · For: ${topSol?.pin||'—'}`,20,startY+26);
+  let y=startY+40;
+  doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(230,235,245);
+  doc.text('FULL ISSUE LOG',14,y); doc.line(14,y+3,196,y+3); y+=12;
+  issues.forEach((issue,idx)=>{
+    if(y>260){doc.addPage();doc.setFillColor(5,7,15);doc.rect(0,0,210,297,'F');y=20;}
+    doc.setFillColor(13,18,37); doc.roundedRect(14,y-5,182,32,3,3,'F');
+    doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(230,235,245);
+    doc.text(`${idx+1}. ${issue.title.substring(0,60)}`,20,y+2);
+    doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(100,110,130);
+    doc.text(`Category: ${issue.category}  |  Severity: ${issue.severity}  |  Status: ${state.issueStatuses[issue.id]||'Open'}  |  Votes: ${issue.votes.reduce((a,b)=>a+b,0)}`,20,y+10);
+    doc.text(`Location: ${issue.lat.toFixed(4)}°N, ${issue.lng.toFixed(4)}°E  |  Date: ${new Date(issue.timestamp).toLocaleDateString('en-IN')}`,20,y+17);
+    const bestIdx=issue.votes.indexOf(Math.max(...issue.votes));
+    doc.setTextColor(0,245,160); doc.text(`Top Solution: ${issue.solutions[bestIdx]?.title||'—'}`,20,y+24);
+    y+=38;
+  });
+  doc.setFillColor(13,18,37); doc.rect(0,283,210,14,'F');
+  doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(60,70,90);
+  doc.text('EchoCity — AI Smart City Platform | "Your city, redesigned by the people who live in it."',14,292);
+  doc.save(`EchoCity_Report_${new Date().toISOString().slice(0,10)}.pdf`);
+  toast('📄 PDF report downloaded!','success');
+}
+
+// ════════════════════════════════════════
+// API KEY MANAGEMENT
+// ════════════════════════════════════════
+function showApiKeyModal() { const m=document.getElementById('apikey-modal'); m.classList.remove('hidden'); m.style.display='flex'; }
+function closeApiKeyModal() { const m=document.getElementById('apikey-modal'); m.classList.add('hidden'); m.style.display='none'; }
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key.startsWith('sk-')) { toast('⚠ Enter a valid Anthropic API key','error'); return; }
+  state.apiKey=key; state.useMock=false;
+  document.getElementById('ai-mode-label').textContent='● LIVE AI';
+  document.getElementById('ai-mode-label').style.color='var(--accent)';
+  closeApiKeyModal(); toast('✅ Live AI enabled!','success');
+}
+function useMockAI() {
+  state.useMock=true; state.apiKey='';
+  document.getElementById('ai-mode-label').textContent='● MOCK AI';
+  document.getElementById('ai-mode-label').style.color='var(--text-dim)';
+  closeApiKeyModal(); toast('🤖 Using mock AI responses');
+}
+
+// ════════════════════════════════════════
+// UTILITIES
+// ════════════════════════════════════════
+function showLoader(msg='Processing…') { document.getElementById('loader-msg').textContent=msg; document.getElementById('global-loader').classList.remove('hidden'); }
+function hideLoader() { document.getElementById('global-loader').classList.add('hidden'); }
+function delay(ms) { return new Promise(r=>setTimeout(r,ms)); }
+function toast(msg, type='') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className=`toast${type?' '+type:''}`;
+  el.textContent=msg;
+  container.appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity 0.3s'; setTimeout(()=>el.remove(),300); },2800);
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{ showView('landing'); });
+</script>
+</body>
+</html>
